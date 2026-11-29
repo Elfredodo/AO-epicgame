@@ -7,7 +7,7 @@ import java.util.List;
 import model.CrusaderModel;
 
 public class SpiderModel implements Subject {
-    private static int nextID = 0;
+private static int nextId = 0;
     private final int id;
 
     private double x;

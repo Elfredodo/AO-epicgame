@@ -17,6 +17,10 @@ public class CrusaderModel implements Subject{
     private boolean attacking; 
     private final List<Observer> observers;
 
+    private final int maxHealth;
+    private int health;
+    private boolean dead;
+
 
     //For the collision detection, we define the boundaries of the grid where the crusader can move
     private static final double MIN_X = -0.5;
@@ -32,9 +36,16 @@ public class CrusaderModel implements Subject{
         this.moving = false;
         this.attacking = false;
         this.observers = new ArrayList<>();
+
+        this.maxHealth = 100;
+        this.health = this.maxHealth;
+        this.dead = false;
     }
 
     public void move(double dx, double dy, Orientation newOrientation) {
+        if(this.dead) {
+            return;
+        }
         double nextX = this.x + dx;
         double nextY = this.y + dy;
 
@@ -45,7 +56,7 @@ public class CrusaderModel implements Subject{
         if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y) {
             this.x = nextX;
             this.y = nextY;
-        }
+        } 
 
         this.moving = true;
         notifyMoved();
@@ -54,11 +65,14 @@ public class CrusaderModel implements Subject{
     public void stop() {
         if (this.moving) {
             this.moving = false;
-            notifyObservers();
+            notifyStopped();
         }
     }
 
     public void attack(boolean hit){
+                if(this.dead) {
+            return;
+        }
         if (hit && !this.attacking) {
             this.attacking = true;
             notifyAttackStarted();
@@ -73,12 +87,31 @@ public class CrusaderModel implements Subject{
     
     }
 
+    public void takeDamage(int amount) {
+        if (this.dead || amount <= 0) {
+            return;
+        }
+        this.health = Math.max(0, this.health - amount);
+        notifyHealthChanged();
+
+        if (this.health == 0) {
+            this.dead = true;
+            this.moving = false;
+            this.attacking = false;
+            notifyDied();
+        }
+    }
+
     public double getX() { return x; }
     public double getY() { return y; }
     public double getZ() { return z; }
     public Orientation getOrientation() { return orientation; }
     public boolean isMoving() { return moving; }
     public boolean isAttacking() { return attacking;} 
+
+    public int getHealth() { return health; }
+    public int getMaxHealth() { return maxHealth; }
+    public boolean isDead() { return dead; }
 
     @Override
     public void addObserver(Observer observer) {
@@ -102,6 +135,7 @@ public class CrusaderModel implements Subject{
     private void notifyMoved() {
         for (Observer observer : observers) {
             observer.onCrusaderMoved(this.x, this.y, this.z, this.orientation);
+            observer.onCrusaderHealthChanged(this.health, this.maxHealth);
         }
     }
 
@@ -114,6 +148,18 @@ public class CrusaderModel implements Subject{
     private void notifyAttackStarted() {
         for (Observer observer : observers) {
             observer.onCrusaderAttackStarted();
+        }
+    }
+
+    private void notifyHealthChanged() {
+        for (Observer observer : observers) {
+            observer.onCrusaderHealthChanged(this.health, this.maxHealth);
+        }
+    }
+
+    private void notifyDied() {
+        for (Observer observer : observers) {
+            observer.onCrusaderDied();
         }
     }
 }

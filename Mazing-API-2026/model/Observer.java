@@ -1,4 +1,5 @@
 package model;
+import fr.ubordeaux.ao.mazing.view.Orientation;
 
 public interface Observer {
     // Crusader evnets
@@ -13,6 +14,10 @@ public interface Observer {
     }
     default void onCrusaderAttackStarted() {
 
+    }
+    default void onCrusaderHealthChanged(int currentHealth, int maxHealth) {
+    }
+    default void onCrusaderDied() {
     }
 
     //Spiders events

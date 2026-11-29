@@ -21,6 +21,7 @@ import java.util.Map;
 public class SpiderController implements Observer {
 
     private static final double ATTACK_RANGE = 1.5;
+    private static final int SPIDER_DAMAGE = 5;
     private final List<SpiderModel> spiders;
     private final CrusaderModel model;
 
@@ -52,6 +53,9 @@ public class SpiderController implements Observer {
             if (distance < 3.0) { // poursuite quand a 3 cases du crusader
 
                 spider.moveTowards(model);
+                if (spider.isAttacking()) {
+                    model.takeDamage(SPIDER_DAMAGE);
+                }
             }
         }
     }

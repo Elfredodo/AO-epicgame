@@ -19,17 +19,25 @@ import java.util.Map;
 import java.util.Random;
 import javax.swing.JPanel;
 
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JProgressBar;
+
 public class GameView implements Observer {
     private final Scene scene;
-    private final AnimatedEntity crusaderEntity;
+    private AnimatedEntity crusaderEntity;
     //private final FootstepSound footstepSound;
     private boolean currentlyWalking = false;
     private int attackFramesLeft = 0;
     private static final int ATTACK_FRAMES = 15; // number of frames to play during attack 
     private Runnable onAttackFinished;
 
-    private final Map<SpiderModel, AnimatedEntity> spiderEntities = new HashMap<>(); //spider models and their corresponding animated entities
+    private Map<Integer, AnimatedEntity> spiderEntities = new HashMap<>(); //spider models and their corresponding animated entities
 
+    private final JProgressBar healthBar;
+    private boolean crusaderDead = false;
 
     public GameView() {
         // Create the scene (window width, window height, grid width, grid height)
@@ -96,6 +104,22 @@ public class GameView implements Observer {
         */
 
         //scene.addRenderable(crusaderEntity);
+
+        //Health Bar
+        this.healthBar = new JProgressBar(0, 100);
+        this.healthBar.setValue(100);
+        this.healthBar.setStringPainted(true);
+        this.healthBar.setString("HP: 100 / 100");
+        this.healthBar.setPreferredSize(new Dimension(220, 24));
+        this.healthBar.setForeground(new Color(46, 204, 113)); // Verde
+        this.healthBar.setBackground(new Color(45, 45, 45));
+        this.healthBar.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+        this.healthBar.setFocusable(false); // Imprescindible para no perder las teclas
+
+        JPanel panel = scene.getPanel();
+        panel.setLayout(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        panel.add(healthBar);
+
         scene.show();
         scene.centerMap();
         scene.startAnimation(60); // Start the animation loop at 60 FPS
@@ -116,7 +140,7 @@ public class GameView implements Observer {
         );
         this.crusaderEntity.setPosition(x, y, z);
 
-        // Se registra el listener una única vez al crear la entidad
+        // registers the listener one time
         this.crusaderEntity.setAnimationFrameListener(frame -> {
             if (attackFramesLeft > 0) {
                 attackFramesLeft--;
@@ -133,8 +157,8 @@ public class GameView implements Observer {
         scene.repaint();
     }
 
-    @Override
-    public void onCrusaderMoved(double x, double y, double z, Orientation orientation) {
+
+        public void onCrusaderMoved(double x, double y, double z, Orientation orientation) {
         if (crusaderEntity == null) return;
         crusaderEntity.setOrientation(orientation);
         crusaderEntity.setPosition(x, y, z);
@@ -144,6 +168,16 @@ public class GameView implements Observer {
             currentlyWalking = true;
         }
         scene.repaint();
+    }
+
+    @Override
+    public void onCrusaderStopped() {
+        if (crusaderEntity == null || crusaderDead) return;
+        currentlyWalking = false;
+        if (attackFramesLeft == 0) {
+            crusaderEntity.setSprite(AnimatedSprites.CRUSADER_IDLE);
+            scene.repaint();
+        }
     }
 
     @Override
@@ -214,6 +248,41 @@ public class GameView implements Observer {
                 }
             });
         }
+        scene.repaint();
+    }
+
+    @Override
+    public void onCrusaderHealthChanged(int currentHealth, int maxHealth) {
+        healthBar.setMaximum(maxHealth);
+        healthBar.setValue(currentHealth);
+        healthBar.setString("HP: " + currentHealth + " / " + maxHealth);
+
+        double ratio = (double) currentHealth / maxHealth;
+        if (ratio > 0.5) {
+            healthBar.setForeground(new Color(46, 204, 113));  // Verde
+        } else if (ratio > 0.25) {
+            healthBar.setForeground(new Color(243, 156, 18));  // Naranja
+        } else {
+            healthBar.setForeground(new Color(231, 76, 60));   // Rojo
+        }
+        healthBar.repaint();
+    }
+
+    @Override
+    public void onCrusaderDied() {
+        if (crusaderEntity == null || crusaderDead) return;
+        crusaderDead = true;
+        currentlyWalking = false;
+        attackFramesLeft = 0;
+
+        crusaderEntity.setSprite(AnimatedSprites.CRUSADER_DEATH);
+        crusaderEntity.setAnimationPaused(false);
+        int lastFrame = AnimatedSprites.CRUSADER_DEATH.animationSize() - 1;
+        crusaderEntity.setAnimationFrameListener(frame -> {
+            if (frame >= lastFrame) {
+                crusaderEntity.setAnimationPaused(true);
+            }
+        });
         scene.repaint();
     }
 
