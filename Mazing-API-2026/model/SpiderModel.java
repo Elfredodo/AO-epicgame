@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import model.CrusaderModel;
+import strategy.SpiderMoveAroundStrategy;
+import strategy.SpiderStrategy;
 
 public class SpiderModel implements Subject {
 private static int nextId = 0;
@@ -19,6 +21,15 @@ private static int nextId = 0;
     private boolean dead;
     private final List<Observer> observers;
 
+
+    private static final double MIN_X = 1;
+    private static final double MAX_X = 8;
+    private static final double MIN_Y = 1;
+    private static final double MAX_Y = 8;
+
+    private SpiderStrategy strategy; 
+    public int hit_number ; 
+
     public SpiderModel(double startX, double startY, double startZ, Orientation orientation) {
         this.id = nextId++;
         this.x = startX;
@@ -30,6 +41,7 @@ private static int nextId = 0;
         this.attacking = false;
         this.dead = false;
         this.observers = new ArrayList<>();
+        this.strategy = new SpiderMoveAroundStrategy(); 
     }
     
 
@@ -48,9 +60,48 @@ private static int nextId = 0;
     public Orientation getOrientation() { 
         return orientation; 
     }
+
+
     public boolean isMoving() { 
         return moving; 
     }
+
+    public SpiderStrategy getStrategy() {
+        return strategy;
+    }
+
+    public void setStrategy(SpiderStrategy strategy){
+        this.strategy = strategy; 
+    }
+
+    public void executeStrategy(CrusaderModel model) {
+        if (strategy!= null){
+            strategy.execute(this, model); 
+        }
+    }
+
+    public void random_move(){
+
+        
+    }
+
+    public void move(double dx, double dy){
+        // Limites a ne pas franchir
+        double nextX = Math.max(MIN_X, Math.min(MAX_X, this.x + dx));
+        double nextY = Math.max(MIN_Y, Math.min(MAX_Y, this.y + dy));
+
+        this.x = nextX;
+        this.y = nextY;
+
+        this.moving = true ; 
+        this.attacking = false ; 
+
+        notifyMoved();
+    }
+
+    
+
+
 
     public void moveTowards(CrusaderModel model) {
         double distance_x = model.getX() - this.x; 
@@ -64,7 +115,6 @@ private static int nextId = 0;
             this.x += (distance_x / distance) * speed;
             this.y += (distance_y / distance) * speed;
 
-        // To implement ; attack when close 
 
 
             // Déterminer la direction

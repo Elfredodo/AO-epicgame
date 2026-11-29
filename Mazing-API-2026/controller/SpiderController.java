@@ -9,6 +9,11 @@ import model.Subject;
 import java.util.List;
 import javax.swing.Timer;
 
+import strategy.SpiderStrategy;
+import strategy.SpiderMoveAroundStrategy;
+import strategy.SpiderEscapeStrategy;
+import strategy.SpiderAttackStrategy;
+
 
 
 import fr.ubordeaux.ao.mazing.view.Orientation;
@@ -32,6 +37,12 @@ public class SpiderController implements Observer {
 
         this.model.addObserver(this);
 
+        // Donner une stratégie initiale à chaque araignée
+        for (SpiderModel spider : spiders) {
+            spider.setStrategy(new SpiderMoveAroundStrategy());
+            spider.executeStrategy(model);
+        }
+
         // Moving every 300s
         Timer timer = new Timer(300, e -> moveSpiders());
         timer.start();
@@ -50,13 +61,27 @@ public class SpiderController implements Observer {
 
             double distance = Math.sqrt(dx * dx + dy * dy);
 
-            if (distance < 3.0) { // poursuite quand a 3 cases du crusader
-
-                spider.moveTowards(model);
-                if (spider.isAttacking()) {
-                    model.takeDamage(SPIDER_DAMAGE);
+            if (spider.hit_number >= 2 && distance < 5.0) {
+                // L'araignée fuit le Crusader après 2 coups reçus
+                if (!(spider.getStrategy() instanceof SpiderEscapeStrategy)) {
+                    spider.setStrategy(new SpiderEscapeStrategy());
+                }
+            } else if (distance < 3.0) { // poursuite quand a 3 cases du crusader
+                // L'araignée poursuit le Crusader
+                if (!(spider.getStrategy() instanceof SpiderAttackStrategy)) {
+                    spider.setStrategy(new SpiderAttackStrategy());
+                }
+            } else {
+                if (!(spider.getStrategy() instanceof SpiderMoveAroundStrategy)) {
+                    spider.setStrategy(new SpiderMoveAroundStrategy());
                 }
             }
+            spider.executeStrategy(model);
+            
+            if (spider.isAttacking()) {
+                    model.takeDamage(SPIDER_DAMAGE);
+            }
+            
         }
     }
     
@@ -75,9 +100,19 @@ public class SpiderController implements Observer {
             double distance = Math.hypot(dx, dy);
 
             if (distance <= ATTACK_RANGE) {
-                spider.die();
+
+                spider.hit_number ++; 
+
+                if (spider.hit_number > 6) {
+                    spider.die();
+                } else if (spider.hit_number >= 4) {
+                    if (!(spider.getStrategy() instanceof SpiderEscapeStrategy)) {
+                        spider.setStrategy(new SpiderEscapeStrategy());
+                    }
+                    spider.executeStrategy(model);
+                }
             }
         }
-    }
 
+    }
 }
