@@ -3,7 +3,7 @@ package strategy;
 
 import model.SpiderModel;
 import model.CrusaderModel;
-
+import controller.SpiderController;
 import fr.ubordeaux.ao.mazing.view.Orientation;
 
 
@@ -56,6 +56,11 @@ public class SpiderEscapeStrategy implements SpiderStrategy {
     @Override
     public void execute(SpiderModel spider, CrusaderModel model) {
         moveAwayFrom(spider, model);
+    }
+
+    @Override
+    public int getDamage(){
+        return 0;
     }
 
     

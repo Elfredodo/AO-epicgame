@@ -15,9 +15,12 @@ public class Main {
             CrusaderModel model = new CrusaderModel(5.0, 5.0, 0.0);
             
             //pair of spiders with their initial positions and orientations
-            SpiderModel sp1 = new SpiderModel(2.0, 2.0, 0.0, Orientation.NORTH_EAST);
-            SpiderModel sp2 = new SpiderModel(8.0, 3.0, 0.0, Orientation.SOUTH_WEST);
-            List<SpiderModel> spiders = List.of(sp1, sp2);
+            SpiderModel sp1 = new SpiderModel(2.0, 2.0, 0.0, Orientation.NORTH_EAST, false);
+            SpiderModel sp2 = new SpiderModel(8.0, 3.0, 0.0, Orientation.SOUTH_WEST, false);
+            SpiderModel sp3 = new SpiderModel(8.0, 3.0, 0.0, Orientation.SOUTH_WEST, true);
+            List<SpiderModel> spiders = List.of(sp1, sp2,sp3);
+
+            //if list empy add new big araignee
             
             GameView view = new GameView();
 

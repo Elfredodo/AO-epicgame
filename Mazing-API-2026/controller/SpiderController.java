@@ -12,6 +12,7 @@ import javax.swing.Timer;
 import strategy.SpiderStrategy;
 import strategy.SpiderMoveAroundStrategy;
 import strategy.SpiderEscapeStrategy;
+import strategy.SpiderAngryStrategy;
 import strategy.SpiderAttackStrategy;
 
 
@@ -26,9 +27,11 @@ import java.util.Map;
 public class SpiderController implements Observer {
 
     private static final double ATTACK_RANGE = 1.5;
-    private static final int SPIDER_DAMAGE = 5;
     private final List<SpiderModel> spiders;
     private final CrusaderModel model;
+
+    public static final int SPIDER_DAMAGE = 5;
+
 
     public SpiderController(List<SpiderModel> spiders, CrusaderModel model) {
 
@@ -61,10 +64,15 @@ public class SpiderController implements Observer {
 
             double distance = Math.sqrt(dx * dx + dy * dy);
 
+            // Bloc pour switcher stratégies de les araignées 
+
             if (spider.hit_number >= 2 && distance < 5.0) {
                 // L'araignée fuit le Crusader après 2 coups reçus
-                if (!(spider.getStrategy() instanceof SpiderEscapeStrategy)) {
+                if (!(spider.getStrategy() instanceof SpiderEscapeStrategy) && !spider.isBoss()) {
                     spider.setStrategy(new SpiderEscapeStrategy());
+                }
+                else if (!(spider.getStrategy() instanceof SpiderAngryStrategy && spider.isBoss())){
+                    spider.setStrategy((new SpiderAngryStrategy()));
                 }
             } else if (distance < 3.0) { // poursuite quand a 3 cases du crusader
                 // L'araignée poursuit le Crusader
@@ -78,10 +86,12 @@ public class SpiderController implements Observer {
             }
             spider.executeStrategy(model);
             
-            if (spider.isAttacking()) {
-                    model.takeDamage(SPIDER_DAMAGE);
+            if (spider.isAttacking() && !spider.isBoss()) {
+                    model.takeDamage(spider.getStrategy().getDamage());
+            } else if (spider.isAttacking() && spider.isBoss()) {
+
+                model.takeDamage(spider.getStrategy().getDamage()); //boss inflige 2x plus de degats
             }
-            
         }
     }
     
@@ -103,14 +113,24 @@ public class SpiderController implements Observer {
 
                 spider.hit_number ++; 
 
-                if (spider.hit_number > 6) {
+                if (spider.hit_number > 6 && !spider.isBoss()) {
                     spider.die();
-                } else if (spider.hit_number >= 4) {
+                } else if (spider.hit_number >= 4 && !spider.isBoss()) {
                     if (!(spider.getStrategy() instanceof SpiderEscapeStrategy)) {
                         spider.setStrategy(new SpiderEscapeStrategy());
                     }
+
                     spider.executeStrategy(model);
                 }
+                
+                if (spider.hit_number > 15 && spider.isBoss()){
+                    spider.die();
+                } else if (spider.hit_number >= 6 && spider.isBoss()){
+                    spider.setStrategy(new SpiderAngryStrategy()); 
+
+                    spider.executeStrategy(model);
+                }
+
             }
         }
 

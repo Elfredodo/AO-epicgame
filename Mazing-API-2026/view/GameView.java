@@ -210,7 +210,7 @@ public class GameView implements Observer {
     }
 
     @Override
-    public void onSpiderCreated(int id, double x, double y, double z, Orientation orientation) {
+    public void onSpiderCreated(int id, double x, double y, double z, Orientation orientation, double scale ) {
         AnimatedEntity spiderEntity = new AnimatedEntity(
             AnimatedSprites.SPIDER_WALK,
             orientation,
@@ -220,6 +220,7 @@ public class GameView implements Observer {
         );
         spiderEntity.setPosition(x, y, z);
         spiderEntity.setAnimationPaused(true);
+        spiderEntity.setScale(scale);
 
         spiderEntities.put(id, spiderEntity);
         scene.addRenderable(spiderEntity);
@@ -227,7 +228,7 @@ public class GameView implements Observer {
     }
 
     @Override
-    public void onSpiderMoved(int id, double x, double y, double z, Orientation orientation) {
+    public void onSpiderMoved(int id, double x, double y, double z, Orientation orientation, double scale ) {
         AnimatedEntity entity = spiderEntities.get(id);
         if (entity == null) return;
 

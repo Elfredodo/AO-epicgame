@@ -24,10 +24,10 @@ public interface Observer {
     }
 
     //Spiders events
-    default void onSpiderCreated(int id, double x, double y, double z, Orientation orientation) {
+    default void onSpiderCreated(int id, double x, double y, double z, Orientation orientation, double scale) {
 
     }
-    default void onSpiderMoved(int id, double x, double y, double z, Orientation orientation) {
+    default void onSpiderMoved(int id, double x, double y, double z, Orientation orientation, double scale) {
 
     }
     default void onSpiderAttacked(int id, Orientation orientation) {

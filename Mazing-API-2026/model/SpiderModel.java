@@ -22,9 +22,11 @@ private static int nextId = 0;
     private final double startZ;
     private final Orientation startOrientation;
 
+    private double scale ; 
     private boolean moving;
     private boolean attacking;
     private boolean dead;
+    private boolean isBoss ; 
     private final List<Observer> observers;
 
 
@@ -35,8 +37,9 @@ private static int nextId = 0;
 
     private SpiderStrategy strategy; 
     public int hit_number ; 
+    
 
-    public SpiderModel(double startX, double startY, double startZ, Orientation orientation) {
+    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss) {
         this.id = nextId++;
         this.x = startX;
         this.y = startY;
@@ -47,6 +50,7 @@ private static int nextId = 0;
         this.startX = startX;
         this.startY = startY;
         this.startZ = startZ;
+        this.isBoss = isBoss ; 
 
         this.moving = false;
         this.attacking = false;
@@ -111,8 +115,6 @@ private static int nextId = 0;
     }
 
     
-
-
 
     public void moveTowards(CrusaderModel model) {
         double distance_x = model.getX() - this.x; 
@@ -193,6 +195,25 @@ private static int nextId = 0;
         return dead; 
     }
 
+    public boolean isBoss() {
+        return isBoss; 
+    }
+
+    public double getScale() { //a changer
+
+        final double scale ; 
+
+        if (isBoss){
+            scale  = 2.0 ; 
+    
+        } else {
+
+            scale = 1.0 ; 
+        
+        }
+        return scale ; 
+    }
+
     @Override
     public void addObserver(Observer observer) {
         observers.add(observer);
@@ -209,13 +230,13 @@ private static int nextId = 0;
     //Now there is more types of notifications
     public void notifyCreated() {
         for (Observer observer : observers) {
-            observer.onSpiderCreated(this.id, this.x, this.y, this.z, this.orientation);
+            observer.onSpiderCreated(this.id, this.x, this.y, this.z, this.orientation,this.getScale()); //this.getScale() => if boss == 0 => 1 else => 2 
         }
     }
 
     private void notifyMoved() {
         for (Observer observer : observers) {
-            observer.onSpiderMoved(this.id, this.x, this.y, this.z, this.orientation);
+            observer.onSpiderMoved(this.id, this.x, this.y, this.z, this.orientation, this.getScale() );
         }
     }
 

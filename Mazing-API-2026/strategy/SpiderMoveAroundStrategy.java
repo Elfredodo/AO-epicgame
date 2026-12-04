@@ -61,4 +61,9 @@ public class SpiderMoveAroundStrategy implements SpiderStrategy {
         spider.setOrientation(new_orientation);
         spider.move(dx, dy);
     }
+    @Override
+    public int getDamage(){
+        return 0;
+    }
+
 }
