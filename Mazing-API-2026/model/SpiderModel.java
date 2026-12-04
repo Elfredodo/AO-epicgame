@@ -16,6 +16,12 @@ private static int nextId = 0;
     private double y;
     private double z;
     private Orientation orientation;
+
+    private final double startX;
+    private final double startY;
+    private final double startZ;
+    private final Orientation startOrientation;
+
     private boolean moving;
     private boolean attacking;
     private boolean dead;
@@ -36,6 +42,11 @@ private static int nextId = 0;
         this.y = startY;
         this.z = startZ;
         this.orientation = orientation;
+        this.startOrientation = orientation;
+
+        this.startX = startX;
+        this.startY = startY;
+        this.startZ = startZ;
 
         this.moving = false;
         this.attacking = false;
@@ -157,6 +168,17 @@ private static int nextId = 0;
         }
     }
 
+    public void reset() {
+        this.x = this.startX;
+        this.y = this.startY;
+        this.z = this.startZ;
+        this.orientation = this.startOrientation;
+        this.moving = false;
+        this.attacking = false;
+        this.dead = false;
+        notifyReset();
+    }
+
 
     public void setOrientation (Orientation orientation) {
         this.orientation = orientation ; 
@@ -206,6 +228,12 @@ private static int nextId = 0;
     private void notifyDied() {
         for (Observer observer : observers) {
             observer.onSpiderDied(this.id);
+        }
+    }
+
+    private void notifyReset() {
+        for (Observer observer : observers) {
+            observer.onSpiderReset(this.id, this.x, this.y, this.z, this.orientation);
         }
     }
 

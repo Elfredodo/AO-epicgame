@@ -19,11 +19,24 @@ import java.util.Map;
 import java.util.Random;
 import javax.swing.JPanel;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.RenderingHints;
+
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JProgressBar;
+import javax.swing.SwingUtilities;
 
 public class GameView implements Observer {
     private final Scene scene;
@@ -38,6 +51,9 @@ public class GameView implements Observer {
 
     private final JProgressBar healthBar;
     private boolean crusaderDead = false;
+
+    private final JPanel gameOverPanel;
+    private Runnable onRestartRequested;
 
     public GameView() {
         // Create the scene (window width, window height, grid width, grid height)
@@ -115,9 +131,24 @@ public class GameView implements Observer {
         this.healthBar.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
         this.healthBar.setFocusable(false); // Imprescindible para no perder las teclas
 
+        /*
         JPanel panel = scene.getPanel();
         panel.setLayout(new FlowLayout(FlowLayout.LEFT, 15, 15));
         panel.add(healthBar);
+        */
+       JPanel panel = scene.getPanel();
+        panel.setLayout(new BorderLayout());
+
+        // Barra superior transparente para la barra de vida
+        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        topBar.setOpaque(false);
+        topBar.add(healthBar);
+        panel.add(topBar, BorderLayout.NORTH);
+
+        // Pantalla de Game Over centrada (oculta al empezar)
+        this.gameOverPanel = createGameOverPanel();
+        this.gameOverPanel.setVisible(false);
+        panel.add(gameOverPanel, BorderLayout.CENTER);
 
         scene.show();
         scene.centerMap();
@@ -140,24 +171,14 @@ public class GameView implements Observer {
         this.crusaderEntity.setPosition(x, y, z);
 
         // registers the listener one time
-        this.crusaderEntity.setAnimationFrameListener(frame -> {
-            if (attackFramesLeft > 0) {
-                attackFramesLeft--;
-                if (attackFramesLeft == 0) {
-                    crusaderEntity.setSprite(AnimatedSprites.CRUSADER_IDLE);
-                    if (onAttackFinished != null) {
-                        onAttackFinished.run();
-                    }
-                }
-            }
-        });
+        attachCrusaderAttackListener();
 
         scene.addRenderable(crusaderEntity);
         scene.repaint();
     }
 
 
-        public void onCrusaderMoved(double x, double y, double z, Orientation orientation) {
+    public void onCrusaderMoved(double x, double y, double z, Orientation orientation) {
         if (crusaderEntity == null) return;
         crusaderEntity.setOrientation(orientation);
         crusaderEntity.setPosition(x, y, z);
@@ -280,8 +301,48 @@ public class GameView implements Observer {
         crusaderEntity.setAnimationFrameListener(frame -> {
             if (frame >= lastFrame) {
                 crusaderEntity.setAnimationPaused(true);
+                SwingUtilities.invokeLater(() -> {
+                    if (!gameOverPanel.isVisible()) {
+                        gameOverPanel.setVisible(true);
+                        scene.getPanel().revalidate();
+                        scene.getPanel().repaint();
+                    }
+                });
             }
         });
+        scene.repaint();
+    }
+
+    @Override
+    public void onCrusaderReset(double x, double y, double z, Orientation orientation) {
+        if (crusaderEntity == null) return;
+        crusaderDead = false;
+        currentlyWalking = false;
+        attackFramesLeft = 0;
+
+        crusaderEntity.setOrientation(orientation);
+        crusaderEntity.setPosition(x, y, z);
+        crusaderEntity.setSprite(AnimatedSprites.CRUSADER_IDLE);
+        crusaderEntity.setAnimationPaused(false);
+        attachCrusaderAttackListener();
+
+        gameOverPanel.setVisible(false);
+        scene.getPanel().revalidate();
+        scene.getPanel().repaint();
+        scene.getPanel().requestFocusInWindow();
+    }
+
+    @Override
+    public void onSpiderReset(int id, double x, double y, double z, Orientation orientation) {
+        AnimatedEntity entity = spiderEntities.get(id);
+        if (entity == null) return;
+
+        // Limpiamos el listener de muerte para que no vuelva a pausar al caminar
+        entity.setAnimationFrameListener(frame -> {});
+        entity.setOrientation(orientation);
+        entity.setPosition(x, y, z);
+        entity.setSprite(AnimatedSprites.SPIDER_WALK);
+        entity.setAnimationPaused(true);
         scene.repaint();
     }
 
@@ -357,6 +418,88 @@ public class GameView implements Observer {
 
     public JPanel getPanel() {
         return scene.getPanel();
+    }
+
+    public void setOnRestartRequested(Runnable onRestartRequested) {
+        this.onRestartRequested = onRestartRequested;
+    }
+
+    private JPanel createGameOverPanel() {
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        wrapper.setOpaque(false);
+
+        // Tarjeta oscura semitransparente con esquinas redondeadas
+        JPanel card = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(15, 15, 20, 210));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+                g2.setColor(new Color(180, 40, 40));
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 24, 24);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        card.setOpaque(false);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(30, 50, 30, 50));
+
+        JLabel title = new JLabel("GAME OVER");
+        title.setFont(new Font("SansSerif", Font.BOLD, 44));
+        title.setForeground(new Color(231, 76, 60));
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel subtitle = new JLabel("The knight has fallen in battle");
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        subtitle.setForeground(Color.LIGHT_GRAY);
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JButton restartBtn = new JButton("Retry");
+        restartBtn.setFont(new Font("SansSerif", Font.BOLD, 16));
+        restartBtn.setFocusable(false);
+        restartBtn.addActionListener(e -> {
+            if (onRestartRequested != null) {
+                onRestartRequested.run();
+            }
+        });
+
+        JButton quitBtn = new JButton("Exit");
+        quitBtn.setFont(new Font("SansSerif", Font.BOLD, 16));
+        quitBtn.setFocusable(false);
+        quitBtn.addActionListener(e -> {
+            scene.close();
+            System.exit(0);
+        });
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        buttons.setOpaque(false);
+        buttons.add(restartBtn);
+        buttons.add(quitBtn);
+
+        card.add(title);
+        card.add(Box.createVerticalStrut(10));
+        card.add(subtitle);
+        card.add(Box.createVerticalStrut(25));
+        card.add(buttons);
+
+        wrapper.add(card);
+        return wrapper;
+    }
+
+    private void attachCrusaderAttackListener() {
+        this.crusaderEntity.setAnimationFrameListener(frame -> {
+            if (attackFramesLeft > 0) {
+                attackFramesLeft--;
+                if (attackFramesLeft == 0) {
+                    crusaderEntity.setSprite(AnimatedSprites.CRUSADER_IDLE);
+                    if (onAttackFinished != null) {
+                        onAttackFinished.run();
+                    }
+                }
+            }
+        });
     }
 
 }

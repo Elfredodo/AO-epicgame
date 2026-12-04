@@ -13,6 +13,11 @@ public class CrusaderModel implements Subject{
     private double y;
     private double z;
     private Orientation orientation;
+
+    private final double startX;
+    private final double startY;
+    private final double startZ;
+
     private boolean moving;
     private boolean attacking; 
     private final List<Observer> observers;
@@ -33,6 +38,11 @@ public class CrusaderModel implements Subject{
         this.y = startY;
         this.z = startZ;
         this.orientation = Orientation.SOUTH;
+
+        this.startX = startX;
+        this.startY = startY;
+        this.startZ = startZ;
+
         this.moving = false;
         this.attacking = false;
         this.observers = new ArrayList<>();
@@ -101,6 +111,17 @@ public class CrusaderModel implements Subject{
             notifyDied();
         }
     }
+    public void reset() {
+        this.x = this.startX;
+        this.y = this.startY;
+        this.z = this.startZ;
+        this.orientation = Orientation.SOUTH;
+        this.moving = false;
+        this.attacking = false;
+        this.health = this.maxHealth;
+        this.dead = false;
+        notifyReset();
+    }
 
     public double getX() { return x; }
     public double getY() { return y; }
@@ -160,6 +181,12 @@ public class CrusaderModel implements Subject{
     private void notifyDied() {
         for (Observer observer : observers) {
             observer.onCrusaderDied();
+        }
+    }
+        private void notifyReset() {
+        for (Observer observer : observers) {
+            observer.onCrusaderReset(this.x, this.y, this.z, this.orientation);
+            observer.onCrusaderHealthChanged(this.health, this.maxHealth);
         }
     }
 }

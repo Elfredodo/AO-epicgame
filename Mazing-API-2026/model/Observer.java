@@ -19,6 +19,9 @@ public interface Observer {
     }
     default void onCrusaderDied() {
     }
+    default void onCrusaderReset(double x, double y, double z, Orientation orientation) {
+        
+    }
 
     //Spiders events
     default void onSpiderCreated(int id, double x, double y, double z, Orientation orientation) {
@@ -32,4 +35,8 @@ public interface Observer {
     }
     default void onSpiderDied(int id) 
     {}
+
+    default void onSpiderReset(int id, double x, double y, double z, Orientation orientation) {
+
+    }
 }

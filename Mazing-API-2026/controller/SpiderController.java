@@ -115,4 +115,10 @@ public class SpiderController implements Observer {
         }
 
     }
+    @Override
+    public void onCrusaderReset(double x, double y, double z, Orientation orientation) {
+        for (SpiderModel spider : spiders) {
+            spider.reset();
+        }
+    }
 }

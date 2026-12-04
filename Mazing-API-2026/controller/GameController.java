@@ -31,6 +31,7 @@ public class GameController {
         this.model.addObserver(view);
         this.model.notifyCreated();
         view.setOnAttackFinished(() -> commandManager.addCommand(model::stopAttack));
+        view.setOnRestartRequested(() -> commandManager.addCommand(model::reset));
 
         // captures keyboard input from the view and translates it into commands for the model
         JPanel panel = view.getPanel();
