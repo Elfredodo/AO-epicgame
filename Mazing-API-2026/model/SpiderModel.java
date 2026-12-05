@@ -11,6 +11,7 @@ public class SpiderModel implements Subject {
     public static final int ATTACK_DAMAGE = 5;
     public static final int FLEE_HIT_THRESHOLD = 2;
     public static final int MAX_HITS = 6;
+    public static final int BOSS_MAX_HITS = 15;
     public static final double MELEE_RANGE = 0.5;
     public static final double CHASE_RANGE = 3.0;
     public static final double FLEE_RANGE = 5.0;
@@ -139,6 +140,14 @@ public class SpiderModel implements Subject {
 
     public double getScale() {
         return isBoss ? 2.0 : 1.0;
+    }
+    
+    public int getMaxHits() {
+        if (isBoss) {
+            return BOSS_MAX_HITS;
+        } else {
+            return MAX_HITS;
+        }
     }
 
     // --- Observer ---

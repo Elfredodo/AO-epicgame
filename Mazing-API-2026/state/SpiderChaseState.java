@@ -16,7 +16,7 @@ public class SpiderChaseState extends AbstractSpiderState {
     public void update(CrusaderModel crusader) {
         double distance = spider.distanceTo(crusader);
         if (spider.getHitNumber() >= SpiderModel.FLEE_HIT_THRESHOLD && distance < SpiderModel.FLEE_RANGE) {
-            spider.setState(new SpiderFleeState(spider));
+            spider.setState(createWoundedState());
             spider.update(crusader);
         } else if (distance >= SpiderModel.CHASE_RANGE) {
             spider.setState(new SpiderPatrolState(spider));
@@ -24,7 +24,7 @@ public class SpiderChaseState extends AbstractSpiderState {
         } else {
             strategy.execute(spider, crusader);
             if (spider.distanceTo(crusader) <= SpiderModel.MELEE_RANGE) {
-                crusader.takeDamage(SpiderModel.ATTACK_DAMAGE);
+                crusader.takeDamage(strategy.getDamage());
             }
         }
     }

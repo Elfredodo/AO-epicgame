@@ -16,7 +16,7 @@ public class SpiderPatrolState extends AbstractSpiderState {
     public void update(CrusaderModel crusader) {
         double distance = spider.distanceTo(crusader);
         if (spider.getHitNumber() >= SpiderModel.FLEE_HIT_THRESHOLD && distance < SpiderModel.FLEE_RANGE) {
-            spider.setState(new SpiderFleeState(spider));
+            spider.setState(createWoundedState());
             spider.update(crusader);
         } else if (distance < SpiderModel.CHASE_RANGE) {
             spider.setState(new SpiderChaseState(spider));

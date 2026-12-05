@@ -13,11 +13,23 @@ public abstract class AbstractSpiderState implements SpiderState {
     @Override
     public void takeHit(CrusaderModel crusader) {
         spider.incrementHitNumber();
-        if (spider.getHitNumber() > SpiderModel.MAX_HITS) {
+        if (spider.getHitNumber() > spider.getMaxHits()) {
             spider.setState(new SpiderDeadState(spider));
             spider.notifyDied();
         } else if (spider.getHitNumber() >= SpiderModel.FLEE_HIT_THRESHOLD) {
-            spider.setState(new SpiderFleeState(spider));
+            onWounded(crusader);
+        }
+    }
+
+    protected SpiderState createWoundedState() {
+        return spider.isBoss()
+            ? new SpiderAngryState(spider)
+            : new SpiderFleeState(spider);
+    }
+
+    protected void onWounded(CrusaderModel crusader) {
+        spider.setState(createWoundedState());
+        if (!spider.isBoss()) {
             spider.update(crusader);
         }
     }
