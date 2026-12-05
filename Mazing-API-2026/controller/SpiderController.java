@@ -9,6 +9,7 @@ import model.SpiderModel;
 
 public class SpiderController implements Observer {
     private static final double ATTACK_RANGE = 1.5;
+    public static final int SPIDER_DAMAGE = 5;
 
     private final List<SpiderModel> spiders;
     private final CrusaderModel model;

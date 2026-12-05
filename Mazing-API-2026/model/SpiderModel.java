@@ -26,6 +26,7 @@ public class SpiderModel implements Subject {
     private final double startY;
     private final double startZ;
     private final Orientation startOrientation;
+    private final boolean isBoss;
 
     private int hitNumber;
     private SpiderState state;
@@ -36,7 +37,7 @@ public class SpiderModel implements Subject {
     private static final double MIN_Y = 1.0;
     private static final double MAX_Y = 8.0;
 
-    public SpiderModel(double startX, double startY, double startZ, Orientation orientation) {
+    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss) {
         this.id = nextId++;
         this.x = startX;
         this.y = startY;
@@ -46,6 +47,7 @@ public class SpiderModel implements Subject {
         this.startX = startX;
         this.startY = startY;
         this.startZ = startZ;
+        this.isBoss = isBoss;
         this.hitNumber = 0;
         this.observers = new ArrayList<>();
         this.state = new SpiderPatrolState(this);
@@ -133,6 +135,11 @@ public class SpiderModel implements Subject {
     public double getZ() { return z; }
     public Orientation getOrientation() { return orientation; }
     public boolean isDead() { return state.isDead(); }
+    public boolean isBoss() { return isBoss; }
+
+    public double getScale() {
+        return isBoss ? 2.0 : 1.0;
+    }
 
     // --- Observer ---
     @Override
@@ -142,13 +149,13 @@ public class SpiderModel implements Subject {
 
     public void notifyCreated() {
         for (Observer observer : observers) {
-            observer.onSpiderCreated(this.id, this.x, this.y, this.z, this.orientation);
+            observer.onSpiderCreated(this.id, this.x, this.y, this.z, this.orientation, this.getScale());
         }
     }
 
     public void notifyMoved() {
         for (Observer observer : observers) {
-            observer.onSpiderMoved(this.id, this.x, this.y, this.z, this.orientation);
+            observer.onSpiderMoved(this.id, this.x, this.y, this.z, this.orientation, this.getScale());
         }
     }
 
