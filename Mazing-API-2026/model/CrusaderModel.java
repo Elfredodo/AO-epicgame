@@ -1,33 +1,26 @@
 package model;
 
+import fr.ubordeaux.ao.mazing.view.Orientation;
 import java.util.ArrayList;
 import java.util.List;
+import state.CrusaderIdleState;
+import state.CrusaderState;
 
-import javax.swing.plaf.TreeUI;
+public class CrusaderModel implements Subject {
 
-import fr.ubordeaux.ao.mazing.view.Orientation;
-
-public class CrusaderModel implements Subject{
-    
     private double x;
     private double y;
     private double z;
     private Orientation orientation;
-
     private final double startX;
     private final double startY;
     private final double startZ;
 
-    private boolean moving;
-    private boolean attacking; 
-    private final List<Observer> observers;
-
     private final int maxHealth;
     private int health;
-    private boolean dead;
+    private CrusaderState state;
+    private final List<Observer> observers;
 
-
-    //For the collision detection, we define the boundaries of the grid where the crusader can move
     private static final double MIN_X = -0.5;
     private static final double MAX_X = 9.5;
     private static final double MIN_Y = -0.5;
@@ -38,152 +31,127 @@ public class CrusaderModel implements Subject{
         this.y = startY;
         this.z = startZ;
         this.orientation = Orientation.SOUTH;
-
         this.startX = startX;
         this.startY = startY;
         this.startZ = startZ;
-
-        this.moving = false;
-        this.attacking = false;
-        this.observers = new ArrayList<>();
-
         this.maxHealth = 100;
         this.health = this.maxHealth;
-        this.dead = false;
+        this.observers = new ArrayList<>();
+        this.state = new CrusaderIdleState(this);
     }
 
+    // --- Acciones delegadas al estado actual ---
     public void move(double dx, double dy, Orientation newOrientation) {
-        if(this.dead) {
-            return;
-        }
-        double nextX = this.x + dx;
-        double nextY = this.y + dy;
-
-        // Update the orientation 
-        this.orientation = newOrientation;
-
-        // Check if the next position is within the defined boundaries before updating the position
-        if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y) {
-            this.x = nextX;
-            this.y = nextY;
-        } 
-
-        this.moving = true;
-        notifyMoved();
+        state.move(dx, dy, newOrientation);
     }
 
     public void stop() {
-        if (this.moving) {
-            this.moving = false;
-            notifyStopped();
-        }
+        state.stop();
     }
 
-    public void attack(boolean hit){
-                if(this.dead) {
-            return;
-        }
-        if (hit && !this.attacking) {
-            this.attacking = true;
-            notifyAttackStarted();
-        } else if (!hit){
-            this.attacking = false;
-        }
-        
+    public void attack(boolean hit) {
+        state.attack(hit);
     }
 
     public void stopAttack() {
-        this.attacking = false;
-    
+        state.stopAttack();
     }
 
     public void takeDamage(int amount) {
-        if (this.dead || amount <= 0) {
-            return;
-        }
-        this.health = Math.max(0, this.health - amount);
-        notifyHealthChanged();
-
-        if (this.health == 0) {
-            this.dead = true;
-            this.moving = false;
-            this.attacking = false;
-            notifyDied();
-        }
+        state.takeDamage(amount);
     }
+
     public void reset() {
+        state.reset();
+    }
+
+    // --- Operaciones internas utilizadas por los estados ---
+    public void setState(CrusaderState newState) {
+        this.state = newState;
+    }
+
+    public void setOrientation(Orientation orientation) {
+        this.orientation = orientation;
+    }
+
+    public boolean tryUpdatePosition(double dx, double dy) {
+        double nextX = this.x + dx;
+        double nextY = this.y + dy;
+        if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y) {
+            this.x = nextX;
+            this.y = nextY;
+            return true;
+        }
+        return false;
+    }
+
+    public void reduceHealth(int amount) {
+        this.health = Math.max(0, this.health - amount);
+    }
+
+    public void restoreInitialAttributes() {
         this.x = this.startX;
         this.y = this.startY;
         this.z = this.startZ;
         this.orientation = Orientation.SOUTH;
-        this.moving = false;
-        this.attacking = false;
         this.health = this.maxHealth;
-        this.dead = false;
-        notifyReset();
     }
 
+    // --- Getters ---
     public double getX() { return x; }
     public double getY() { return y; }
     public double getZ() { return z; }
     public Orientation getOrientation() { return orientation; }
-    public boolean isMoving() { return moving; }
-    public boolean isAttacking() { return attacking;} 
-
     public int getHealth() { return health; }
     public int getMaxHealth() { return maxHealth; }
-    public boolean isDead() { return dead; }
+    public boolean isMoving() { return state.isMoving(); }
+    public boolean isAttacking() { return state.isAttacking(); }
+    public boolean isDead() { return state.isDead(); }
 
+    // --- Observer ---
     @Override
     public void addObserver(Observer observer) {
         observers.add(observer);
     }
 
-    /* 
-    @Override
-    public void notifyObservers() {
-        for (Observer observer : observers) {
-            observer.update(this);
-        }
-    }
-    */
-   public void notifyCreated() {
+    public void notifyCreated() {
         for (Observer observer : observers) {
             observer.onCrusaderCreated(this.x, this.y, this.z, this.orientation);
-        }
-    }
-
-    private void notifyMoved() {
-        for (Observer observer : observers) {
-            observer.onCrusaderMoved(this.x, this.y, this.z, this.orientation);
             observer.onCrusaderHealthChanged(this.health, this.maxHealth);
         }
     }
 
-    private void notifyStopped() {
+    public void notifyMoved() {
+        for (Observer observer : observers) {
+            observer.onCrusaderMoved(this.x, this.y, this.z, this.orientation);
+        }
+    }
+
+    public void notifyStopped() {
         for (Observer observer : observers) {
             observer.onCrusaderStopped();
         }
     }
 
-    private void notifyAttackStarted() {
+    public void notifyAttackStarted() {
         for (Observer observer : observers) {
             observer.onCrusaderAttackStarted();
         }
     }
 
-    private void notifyHealthChanged() {
+    public void notifyHealthChanged() {
         for (Observer observer : observers) {
             observer.onCrusaderHealthChanged(this.health, this.maxHealth);
         }
     }
 
-    private void notifyDied() {
+    public void notifyDied() {
         for (Observer observer : observers) {
             observer.onCrusaderDied();
         }
     }
-        private void notifyReset() {
+
+    public void notifyReset() {
         for (Observer observer : observers) {
             observer.onCrusaderReset(this.x, this.y, this.z, this.orientation);
             observer.onCrusaderHealthChanged(this.health, this.maxHealth);

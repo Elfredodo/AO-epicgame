@@ -3,38 +3,38 @@ package model;
 import fr.ubordeaux.ao.mazing.view.Orientation;
 import java.util.ArrayList;
 import java.util.List;
-
-import model.CrusaderModel;
-import strategy.SpiderMoveAroundStrategy;
-import strategy.SpiderStrategy;
+import state.SpiderDeadState;
+import state.SpiderPatrolState;
+import state.SpiderState;
 
 public class SpiderModel implements Subject {
-private static int nextId = 0;
+    public static final int ATTACK_DAMAGE = 5;
+    public static final int FLEE_HIT_THRESHOLD = 2;
+    public static final int MAX_HITS = 6;
+    public static final double MELEE_RANGE = 0.5;
+    public static final double CHASE_RANGE = 3.0;
+    public static final double FLEE_RANGE = 5.0;
+
+    private static int nextId = 0;
     private final int id;
 
     private double x;
     private double y;
     private double z;
     private Orientation orientation;
-
     private final double startX;
     private final double startY;
     private final double startZ;
     private final Orientation startOrientation;
 
-    private boolean moving;
-    private boolean attacking;
-    private boolean dead;
+    private int hitNumber;
+    private SpiderState state;
     private final List<Observer> observers;
 
-
-    private static final double MIN_X = 1;
-    private static final double MAX_X = 8;
-    private static final double MIN_Y = 1;
-    private static final double MAX_Y = 8;
-
-    private SpiderStrategy strategy; 
-    public int hit_number ; 
+    private static final double MIN_X = 1.0;
+    private static final double MAX_X = 8.0;
+    private static final double MIN_Y = 1.0;
+    private static final double MAX_Y = 8.0;
 
     public SpiderModel(double startX, double startY, double startZ, Orientation orientation) {
         this.id = nextId++;
@@ -43,198 +43,130 @@ private static int nextId = 0;
         this.z = startZ;
         this.orientation = orientation;
         this.startOrientation = orientation;
-
         this.startX = startX;
         this.startY = startY;
         this.startZ = startZ;
-
-        this.moving = false;
-        this.attacking = false;
-        this.dead = false;
+        this.hitNumber = 0;
         this.observers = new ArrayList<>();
-        this.strategy = new SpiderMoveAroundStrategy(); 
-    }
-    
-
-    public double getX() { 
-        return x; 
+        this.state = new SpiderPatrolState(this);
     }
 
-    public double getY() { 
-        return y; 
+    // --- Acciones delegadas al estado actual ---
+    public void update(CrusaderModel crusader) {
+        state.update(crusader);
     }
 
-    public double getZ() { 
-        return z; 
-    }
-
-    public Orientation getOrientation() { 
-        return orientation; 
-    }
-
-
-    public boolean isMoving() { 
-        return moving; 
-    }
-
-    public SpiderStrategy getStrategy() {
-        return strategy;
-    }
-
-    public void setStrategy(SpiderStrategy strategy){
-        this.strategy = strategy; 
-    }
-
-    public void executeStrategy(CrusaderModel model) {
-        if (strategy!= null){
-            strategy.execute(this, model); 
-        }
-    }
-
-    public void random_move(){
-
-        
-    }
-
-    public void move(double dx, double dy){
-        // Limites a ne pas franchir
-        double nextX = Math.max(MIN_X, Math.min(MAX_X, this.x + dx));
-        double nextY = Math.max(MIN_Y, Math.min(MAX_Y, this.y + dy));
-
-        this.x = nextX;
-        this.y = nextY;
-
-        this.moving = true ; 
-        this.attacking = false ; 
-
-        notifyMoved();
-    }
-
-    
-
-
-
-    public void moveTowards(CrusaderModel model) {
-        double distance_x = model.getX() - this.x; 
-        double distance_y = model.getY()-this.y; 
-
-        double distance = Math.sqrt(distance_x * distance_x + distance_y * distance_y);
-
-        if (distance > 0.5) {
-            double speed = 0.1;
-
-            this.x += (distance_x / distance) * speed;
-            this.y += (distance_y / distance) * speed;
-
-
-
-            // Déterminer la direction
-            if (Math.abs(distance_x) > Math.abs(distance_y)) {
-                if (distance_x > 0) {
-                    setOrientation(Orientation.EAST);
-                } else {
-                    setOrientation(Orientation.WEST);
-                }
-            } else {
-                if (distance_y > 0) {
-                    setOrientation(Orientation.NORTH);
-                } else {
-                    setOrientation(Orientation.SOUTH);
-                }
-            }
-
-            this.moving = true ; 
-            this.attacking = false ; 
-
-            notifyMoved();
-        }
-        
-            else {
-
-                this.moving = false ; 
-                this.attacking = true ; 
-
-                notifyAttacked(); 
-            }
-    
+    public void takeHit(CrusaderModel crusader) {
+        state.takeHit(crusader);
     }
 
     public void die() {
-        if (!this.dead) {
-            this.dead = true;
-            this.moving = false;
-            this.attacking = false;
+        if (!state.isDead()) {
+            this.state = new SpiderDeadState(this);
             notifyDied();
         }
     }
 
     public void reset() {
+        state.reset();
+    }
+
+    // --- Operaciones utilizadas por los estados y las estrategias ---
+    public void setState(SpiderState newState) {
+        this.state = newState;
+    }
+
+    public double distanceTo(CrusaderModel crusader) {
+        return Math.hypot(crusader.getX() - this.x, crusader.getY() - this.y);
+    }
+
+    public void incrementHitNumber() {
+        this.hitNumber++;
+    }
+
+    public int getHitNumber() {
+        return hitNumber;
+    }
+
+    public void move(double dx, double dy) {
+        this.x = Math.max(MIN_X, Math.min(MAX_X, this.x + dx));
+        this.y = Math.max(MIN_Y, Math.min(MAX_Y, this.y + dy));
+        notifyMoved();
+    }
+
+    public void moveTowards(CrusaderModel model) {
+        double dx = model.getX() - this.x;
+        double dy = model.getY() - this.y;
+        double distance = Math.hypot(dx, dy);
+
+        if (distance > MELEE_RANGE) {
+            double speed = 0.1;
+            this.x += (dx / distance) * speed;
+            this.y += (dy / distance) * speed;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                setOrientation(dx > 0 ? Orientation.EAST : Orientation.WEST);
+            } else {
+                setOrientation(dy > 0 ? Orientation.NORTH : Orientation.SOUTH);
+            }
+            notifyMoved();
+        } else {
+            notifyAttacked();
+        }
+    }
+
+    public void restoreInitialAttributes() {
         this.x = this.startX;
         this.y = this.startY;
         this.z = this.startZ;
         this.orientation = this.startOrientation;
-        this.moving = false;
-        this.attacking = false;
-        this.dead = false;
-        notifyReset();
+        this.hitNumber = 0;
     }
 
-
-    public void setOrientation (Orientation orientation) {
-        this.orientation = orientation ; 
-
+    public void setOrientation(Orientation orientation) {
+        this.orientation = orientation;
     }
 
-    public boolean isAttacking() { 
-        return attacking; 
-    
-    }
-    public boolean isDead() { 
-        return dead; 
-    }
+    // --- Getters ---
+    public double getX() { return x; }
+    public double getY() { return y; }
+    public double getZ() { return z; }
+    public Orientation getOrientation() { return orientation; }
+    public boolean isDead() { return state.isDead(); }
 
+    // --- Observer ---
     @Override
     public void addObserver(Observer observer) {
         observers.add(observer);
     }
 
-    /* 
-    @Override
-    public void notifyObservers() {
-        for (Observer observer : observers) {
-            observer.update(this);
-        }
-    }
-     */
-    //Now there is more types of notifications
     public void notifyCreated() {
         for (Observer observer : observers) {
             observer.onSpiderCreated(this.id, this.x, this.y, this.z, this.orientation);
         }
     }
 
-    private void notifyMoved() {
+    public void notifyMoved() {
         for (Observer observer : observers) {
             observer.onSpiderMoved(this.id, this.x, this.y, this.z, this.orientation);
         }
     }
 
-    private void notifyAttacked() {
+    public void notifyAttacked() {
         for (Observer observer : observers) {
             observer.onSpiderAttacked(this.id, this.orientation);
         }
     }
 
-    private void notifyDied() {
+    public void notifyDied() {
         for (Observer observer : observers) {
             observer.onSpiderDied(this.id);
         }
     }
 
-    private void notifyReset() {
+    public void notifyReset() {
         for (Observer observer : observers) {
             observer.onSpiderReset(this.id, this.x, this.y, this.z, this.orientation);
         }
     }
-
 }
