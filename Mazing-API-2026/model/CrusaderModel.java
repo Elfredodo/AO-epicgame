@@ -29,9 +29,9 @@ public class CrusaderModel implements Subject{
 
     //For the collision detection, we define the boundaries of the grid where the crusader can move
     private static final double MIN_X = -0.5;
-    private static final double MAX_X = 9.5;
+    private static final double MAX_X = 11;
     private static final double MIN_Y = -0.5;
-    private static final double MAX_Y = 9.5;
+    private static final double MAX_Y = 11;
 
     public CrusaderModel(double startX, double startY, double startZ) {
         this.x = startX;

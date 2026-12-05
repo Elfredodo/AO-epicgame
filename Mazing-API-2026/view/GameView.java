@@ -57,12 +57,12 @@ public class GameView implements Observer {
 
     public GameView() {
         // Create the scene (window width, window height, grid width, grid height)
-        this.scene = new Scene(1024, 768, 12, 12);
+        this.scene = new Scene(1024*2, 768*2, 12, 12);
         //this.footstepSound = new FootstepSound();
 
         // Create a basic stone floor of 10x10 to see where the crusader walks
-        for (int x = 0; x < 10; x++) {
-            for (int y = 0; y < 10; y++) {
+        for (int x = 0; x < 12; x++) {
+            for (int y = 0; y < 12; y++) {
                 scene.addRenderable(new FloorTile(IsometricSprites.STONE_TILE, Orientation.NORTH, x, y, 0));
             }
         }
@@ -71,20 +71,37 @@ public class GameView implements Observer {
 
         Random r = new Random(); 
 
-         for (int x = 0; x < 10; x++) {
-            for (int y = 0; y < 10; y++) {
+        for (int x = 0; x < 12; x++) {
+            for (int y = 0; y < 12; y++) {
+
+                // Mur délimitant la salle 
+                
                 scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 0, y, 0));
-                scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.NORTH, x, 9, 0));
+                scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.NORTH, x, 11, 0));
+
             }
 
-            // caisse
+            // Mur avec porte d'entrée
 
-            int max_x=9,min_x=5; 
-            int max_y=5, min_y=1; 
-
-            Entity caisse = new Entity(IsometricSprites.WOODEN_CRATE, Orientation.NORTH,r.nextInt(r.nextInt(max_x - min_x + 1) + min_x), r.nextInt(r.nextInt(max_y - min_y + 1) + min_y), 0);scene.addRenderable(caisse);
-
+            if (x != 4){ // emplacement porte
+                scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.NORTH, x, 2, 0));}
+        
+        
         }
+
+        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL_DOOR, Orientation.NORTH,9,2,0)); //porte entrée
+
+        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL_DOOR, Orientation.NORTH,4,2,0)); //porte salle aux trésors 
+
+        // Murs entre entrée et salle au trésor 
+        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 0, 0));
+        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 1, 0));
+        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 2, 0));
+
+
+        // Ajout de trésors dans salle au trésors 
+
+        
 
     
 
@@ -169,6 +186,8 @@ public class GameView implements Observer {
             (int) z
         );
         this.crusaderEntity.setPosition(x, y, z);
+
+        this.crusaderEntity.setScale(0.75);
 
         // registers the listener one time
         attachCrusaderAttackListener();

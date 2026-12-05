@@ -39,4 +39,8 @@ public interface Observer {
     default void onSpiderReset(int id, double x, double y, double z, Orientation orientation) {
 
     }
+
+    //Decoration events 
+
+    default void onDecorationCreated(double x, double y, double z, Orientation orientation){}
 }

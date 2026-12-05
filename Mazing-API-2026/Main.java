@@ -12,7 +12,7 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             // initial position and orientation of the crusader
-            CrusaderModel model = new CrusaderModel(5.0, 5.0, 0.0);
+            CrusaderModel model = new CrusaderModel(10.0, 1.0, 0.0);
             
             //pair of spiders with their initial positions and orientations
             SpiderModel sp1 = new SpiderModel(2.0, 2.0, 0.0, Orientation.NORTH_EAST, false);
