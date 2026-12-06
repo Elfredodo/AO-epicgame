@@ -64,12 +64,13 @@ public class GameView implements Observer {
 
     public GameView(List<ChestModel> chests, List<Wall> walls) {
         // Create the scene (window width, window height, grid width, grid height)
-        this.scene = new Scene(1024*2, 768*2, 12, 12);
+        //this.scene = new Scene(1024, 768, 6, 6);
+        this.scene = new Scene(1024, 768,12,12);
         //this.footstepSound = new FootstepSound();
 
         // Create a basic stone floor of 10x10 to see where the crusader walks
-        for (int x = 0; x < 12; x++) {
-            for (int y = 0; y < 12; y++) {
+        for (int x = 2; x < 10; x++) {
+            for (int y = 2; y < 10; y++) {
                 scene.addRenderable(new FloorTile(IsometricSprites.STONE_TILE, Orientation.NORTH, x, y, 0));
             }
         }
@@ -106,13 +107,8 @@ public class GameView implements Observer {
 }
 
 
-        OccludingEntity table_broken_1 = new OccludingEntity(IsometricSprites.TABLE_CHAIRS_BROKEN, Orientation.WEST, 5, 1, 0);
-        table_broken_1.setScale(1.5);    
-        scene.addRenderable(table_broken_1); 
-
-
     
-   
+  
 
         /* 
         // Instantiate the crusader entity with the initial position and orientation from the model
