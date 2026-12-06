@@ -77,11 +77,9 @@ public class CrusaderModel implements Subject {
     }
 
     public boolean tryUpdatePosition(double dx, double dy) {
-        double nextX = this.x + dx;
-        double nextY = this.y + dy;
+        double nextX = Math.round((x + dx) * 10) / 10.0;
+        double nextY = Math.round((y + dy) * 10) / 10.0;
 
-        this.x = Math.round(nextX * 10) / 10.0;
-        this.y = Math.round(nextY * 10) / 10.0;
        
         if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y && world.isWalkable(nextX, nextY)) {
             this.x = nextX;

@@ -28,6 +28,7 @@ public class SpiderModel implements Subject {
     private final double startZ;
     private final Orientation startOrientation;
     private final boolean isBoss;
+    private final World world ; 
 
     private int hitNumber;
     private SpiderState state;
@@ -38,7 +39,7 @@ public class SpiderModel implements Subject {
     private static final double MIN_Y = 1.0;
     private static final double MAX_Y = 8.0;
 
-    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss) {
+    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss, World world) {
         this.id = nextId++;
         this.x = startX;
         this.y = startY;
@@ -52,6 +53,7 @@ public class SpiderModel implements Subject {
         this.hitNumber = 0;
         this.observers = new ArrayList<>();
         this.state = new SpiderPatrolState(this);
+        this.world = world ; 
     }
 
     // --- Acciones delegadas al estado actual ---
@@ -92,8 +94,13 @@ public class SpiderModel implements Subject {
     }
 
     public void move(double dx, double dy) {
-        this.x = Math.max(MIN_X, Math.min(MAX_X, this.x + dx));
-        this.y = Math.max(MIN_Y, Math.min(MAX_Y, this.y + dy));
+        double nextX = Math.max(MIN_X, Math.min(MAX_X, this.x + dx));
+        double nextY = Math.max(MIN_Y, Math.min(MAX_Y, this.y + dy));
+        if (!world.isWalkable(nextX, nextY)) {
+        return;
+        }
+        this.x=nextX; 
+        this.y=nextY;    
         notifyMoved();
     }
 
@@ -104,8 +111,7 @@ public class SpiderModel implements Subject {
 
         if (distance > MELEE_RANGE) {
             double speed = 0.1;
-            this.x += (dx / distance) * speed;
-            this.y += (dy / distance) * speed;
+            move((dx / distance) * speed, (dy / distance) * speed);
 
             if (Math.abs(dx) > Math.abs(dy)) {
                 setOrientation(dx > 0 ? Orientation.EAST : Orientation.WEST);
