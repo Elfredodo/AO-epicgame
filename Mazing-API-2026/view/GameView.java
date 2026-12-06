@@ -13,6 +13,7 @@ import model.CrusaderModel;
 import model.Observer;
 import model.SpiderModel;
 import model.ChestModel;
+import model.Wall;
 
 import java.util.HashMap;
 import java.util.List;
@@ -60,7 +61,7 @@ public class GameView implements Observer {
     private final JPanel gameOverPanel;
     private Runnable onRestartRequested;
 
-    public GameView(List<ChestModel> chests) {
+    public GameView(List<ChestModel> chests, List<Wall> walls) {
         // Create the scene (window width, window height, grid width, grid height)
         this.scene = new Scene(1024*2, 768*2, 12, 12);
         //this.footstepSound = new FootstepSound();
@@ -74,32 +75,18 @@ public class GameView implements Observer {
 
         // Murs
 
-        for (int x = 0; x < 12; x++) {
-            for (int y = 0; y < 12; y++) {
-
-                // Mur délimitant la salle 
-                
-                scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 0, y, 0));
-                scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.NORTH, x, 11, 0));
-
-            }
-
-            // Mur avec porte d'entrée
-
-            if (x != 4){ // emplacement porte
-                scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.NORTH, x, 2, 0));}
-        
-        
+        for (Wall wall : walls) {
+            OccludingEntity entity = new OccludingEntity(
+                wall.type() == Wall.Type.DOOR ? IsometricSprites.STONE_WALL_DOOR_OPEN : IsometricSprites.STONE_WALL,
+                wall.side() == Wall.Side.NORTH ? Orientation.NORTH : Orientation.WEST,
+                wall.x(),
+                wall.y(),
+                0
+            );
+            scene.addRenderable(entity);
         }
+         
 
-        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL_DOOR, Orientation.NORTH,9,2,0)); //porte entrée
-
-        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL_DOOR, Orientation.NORTH,4,2,0)); //porte salle aux trésors 
-
-        // Murs entre entrée et salle au trésor 
-        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 0, 0));
-        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 1, 0));
-        scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 2, 0));
 
 
         // salle au trésor 1 

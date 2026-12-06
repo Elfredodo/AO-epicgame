@@ -8,6 +8,7 @@ import java.util.List;
 import model.ChestModel;
 import model.CrusaderModel;
 import model.SpiderModel;
+import model.Wall;
 import model.World;
 import state.ChestClosedState;
 import state.ChestOpenState;
@@ -22,16 +23,31 @@ public class Game {
     private final GameView view;
 
     public Game() {
+        // Murs de bordure (gauche x=0, fond y=11)
         for (int i = 0; i < 12; i++) {
-            world.addWall(0, i);   // mur gauche
-            world.addWall(i, 11);  // mur fond
-            if (i != 4 && i != 9) {
-                world.addWall(i, 2); // mur horizontal sauf portes (4, 2) et (9, 2)
-            }
+            world.addWall(new Wall(0, i, Wall.Side.WEST, Wall.Type.STONE, true));
+            world.addWall(new Wall(i, 11, Wall.Side.NORTH, Wall.Type.STONE, true));
         }
-        world.addWall(7, 0); // mur intérieur vertical
-        world.addWall(7, 1);
-        world.addWall(5, 1); // table cassée
+
+        // Mur horizontal y=2 avec deux portes traversables aux positions x=4 et x=9
+        for (int x = 0; x < 12; x++) {
+            boolean isDoor = x == 4 || x == 9;
+            world.addWall(new Wall(
+                x,
+                2,
+                Wall.Side.NORTH,
+                isDoor ? Wall.Type.DOOR : Wall.Type.STONE,
+                !isDoor
+            ));
+        }
+
+        // Mur séparant les deux zones (x=7, y=0..2)
+        for (int y = 0; y <= 2; y++) {
+            world.addWall(new Wall(7, y, Wall.Side.WEST, Wall.Type.STONE, true));
+        }
+
+        // Obstacle non-mur (table cassée affichée par GameView)
+        world.block(5, 1);
 
         // Ajout des trésors
         ChestModel chest1 = new ChestModel(1.0, 1.0, 0.0, Orientation.EAST, new ChestClosedState());
@@ -45,11 +61,12 @@ public class Game {
 
         crusader = new CrusaderModel(10.0, 1.0, 0.0, world);
 
+        // 1re araignée en (2.0, 4.0) pour éviter le mur horizontal y=2
         spiders.add(new SpiderModel(2.0, 4.0, 0.0, Orientation.NORTH_EAST, false, world));
         spiders.add(new SpiderModel(8.0, 3.0, 0.0, Orientation.SOUTH_WEST, false, world));
-        spiders.add(new SpiderModel(8.0, 3.0, 0.0, Orientation.SOUTH_WEST, true, world));
+        spiders.add(new SpiderModel(9.0, 5.0, 0.0, Orientation.SOUTH_WEST, true, world));
 
-        view = new GameView(chests);
+        view = new GameView(chests, world.getWalls());
         chests.forEach(c -> c.addObserver(view));
         spiders.forEach(s -> {
             s.addObserver(view);

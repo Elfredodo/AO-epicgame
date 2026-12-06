@@ -83,16 +83,45 @@ public class CrusaderModel implements Subject {
     }
 
     // --- Getters ---
-    public Position getPosition() { return position; }
-    public double getX() { return position.getX(); }
-    public double getY() { return position.getY(); }
-    public double getZ() { return position.getZ(); }
-    public Orientation getOrientation() { return orientation; }
-    public int getHealth() { return health; }
-    public int getMaxHealth() { return maxHealth; }
-    public boolean isMoving() { return state.isMoving(); }
-    public boolean isAttacking() { return state.isAttacking(); }
-    public boolean isDead() { return state.isDead(); }
+    public Position getPosition() {
+        return position;
+    }
+
+    public double getX() {
+        return position.getX();
+    }
+
+    public double getY() {
+        return position.getY();
+    }
+
+    public double getZ() {
+        return position.getZ();
+    }
+
+    public Orientation getOrientation() {
+        return orientation;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public boolean isMoving() {
+        return state.isMoving();
+    }
+
+    public boolean isAttacking() {
+        return state.isAttacking();
+    }
+
+    public boolean isDead() {
+        return state.isDead();
+    }
 
     // --- Observer ---
     @Override

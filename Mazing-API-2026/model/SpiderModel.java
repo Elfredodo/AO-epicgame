@@ -30,7 +30,8 @@ public class SpiderModel implements Subject {
     private SpiderState state;
     private final List<Observer> observers;
 
-    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss, World world) {
+    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss,
+            World world) {
         this.id = nextId++;
         this.position = new Position(startX, startY, startZ);
         this.orientation = orientation;
@@ -122,18 +123,38 @@ public class SpiderModel implements Subject {
     }
 
     // --- Getters ---
-    public Position getPosition() { return position; }
-    public double getX() { return position.getX(); }
-    public double getY() { return position.getY(); }
-    public double getZ() { return position.getZ(); }
-    public Orientation getOrientation() { return orientation; }
-    public boolean isDead() { return state.isDead(); }
-    public boolean isBoss() { return isBoss; }
+    public Position getPosition() {
+        return position;
+    }
+
+    public double getX() {
+        return position.getX();
+    }
+
+    public double getY() {
+        return position.getY();
+    }
+
+    public double getZ() {
+        return position.getZ();
+    }
+
+    public Orientation getOrientation() {
+        return orientation;
+    }
+
+    public boolean isDead() {
+        return state.isDead();
+    }
+
+    public boolean isBoss() {
+        return isBoss;
+    }
 
     public double getScale() {
         return isBoss ? 2.0 : 1.0;
     }
-    
+
     public int getMaxHits() {
         if (isBoss) {
             return BOSS_MAX_HITS;
@@ -150,13 +171,15 @@ public class SpiderModel implements Subject {
 
     public void notifyCreated() {
         for (Observer observer : observers) {
-            observer.onSpiderCreated(this.id, position.getX(), position.getY(), position.getZ(), this.orientation, this.getScale());
+            observer.onSpiderCreated(this.id, position.getX(), position.getY(), position.getZ(), this.orientation,
+                    this.getScale());
         }
     }
 
     public void notifyMoved() {
         for (Observer observer : observers) {
-            observer.onSpiderMoved(this.id, position.getX(), position.getY(), position.getZ(), this.orientation, this.getScale());
+            observer.onSpiderMoved(this.id, position.getX(), position.getY(), position.getZ(), this.orientation,
+                    this.getScale());
         }
     }
 
