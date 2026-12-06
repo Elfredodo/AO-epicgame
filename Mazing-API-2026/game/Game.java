@@ -1,23 +1,22 @@
-package game; 
+package game;
 
 import controller.GameController;
 import controller.SpiderController;
+import fr.ubordeaux.ao.mazing.view.Orientation;
+import java.util.ArrayList;
+import java.util.List;
+import model.ChestModel;
 import model.CrusaderModel;
 import model.SpiderModel;
 import model.Wall;
-import model.ChestModel;
-import model.World ;  
-import state.ChestOpenState;
+import model.World;
 import state.ChestClosedState;
+import state.ChestOpenState;
 import view.GameView;
-import fr.ubordeaux.ao.mazing.view.Orientation;
-import java.util.List;
-import java.util.ArrayList;
-
 
 public class Game {
 
-    private final World world = new World();
+    private final World world = new World(12, 12);
     private final List<ChestModel> chests = new ArrayList<>();
     private final List<SpiderModel> spiders = new ArrayList<>();
     private final CrusaderModel crusader;
@@ -89,6 +88,10 @@ public class Game {
             ));
         }
 
+        // Obstacle non-mur (table cassée affichée par GameView)
+        world.block(5, 1);
+
+    
         view = new GameView(chests, world.getWalls());
         chests.forEach(c -> c.addObserver(view));
         spiders.forEach(s -> {
@@ -97,7 +100,6 @@ public class Game {
         });
 
         new GameController(crusader, chests, view);
-        new SpiderController(spiders, crusader); 
-        
+        new SpiderController(spiders, crusader);
     }
 }

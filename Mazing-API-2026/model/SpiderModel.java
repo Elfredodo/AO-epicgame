@@ -19,41 +19,29 @@ public class SpiderModel implements Subject {
     private static int nextId = 0;
     private final int id;
 
-    private double x;
-    private double y;
-    private double z;
+    private Position position;
     private Orientation orientation;
-    private final double startX;
-    private final double startY;
-    private final double startZ;
+    private final Position startPosition;
     private final Orientation startOrientation;
     private final boolean isBoss;
-    private final World world ; 
+    private final World world;
 
     private int hitNumber;
     private SpiderState state;
     private final List<Observer> observers;
 
-    private static final double MIN_X = 1.0;
-    private static final double MAX_X = 8.0;
-    private static final double MIN_Y = 1.0;
-    private static final double MAX_Y = 8.0;
-
-    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss, World world) {
+    public SpiderModel(double startX, double startY, double startZ, Orientation orientation, boolean isBoss,
+            World world) {
         this.id = nextId++;
-        this.x = startX;
-        this.y = startY;
-        this.z = startZ;
+        this.position = new Position(startX, startY, startZ);
         this.orientation = orientation;
         this.startOrientation = orientation;
-        this.startX = startX;
-        this.startY = startY;
-        this.startZ = startZ;
+        this.startPosition = this.position;
         this.isBoss = isBoss;
+        this.world = world;
         this.hitNumber = 0;
         this.observers = new ArrayList<>();
         this.state = new SpiderPatrolState(this);
-        this.world = world ; 
     }
 
     // --- Acciones delegadas al estado actual ---
@@ -82,7 +70,7 @@ public class SpiderModel implements Subject {
     }
 
     public double distanceTo(CrusaderModel crusader) {
-        return Math.hypot(crusader.getX() - this.x, crusader.getY() - this.y);
+        return this.position.distanceTo(crusader.getPosition());
     }
 
     public void incrementHitNumber() {
@@ -94,40 +82,38 @@ public class SpiderModel implements Subject {
     }
 
     public void move(double dx, double dy) {
-        double nextX = Math.max(MIN_X, Math.min(MAX_X, this.x + dx));
-        double nextY = Math.max(MIN_Y, Math.min(MAX_Y, this.y + dy));
-        if (!world.isWalkable(nextX, nextY)) {
-        return;
+        Position nextPos = this.position.translatedRounded(dx, dy);
+        if (world.isWalkable(nextPos)) {
+            this.position = nextPos;
+            notifyMoved();
         }
-        this.x=nextX; 
-        this.y=nextY;    
+    }
+
+    public void moveTowards(CrusaderModel target) {
+        Position targetPos = target.getPosition();
+        double distance = position.distanceTo(targetPos);
+
+        if (distance <= MELEE_RANGE) {
+            setOrientation(position.orientationToward(targetPos));
+            notifyAttacked();
+            return;
+        }
+
+        double vx = ((targetPos.getX() - position.getX()) / distance) * 0.1;
+        double vy = ((targetPos.getY() - position.getY()) / distance) * 0.1;
+        Position nextPos = position.translatedRounded(vx, vy);
+
+        if (!world.isWalkable(nextPos)) {
+            return;
+        }
+
+        position = nextPos;
+        setOrientation(position.orientationToward(targetPos));
         notifyMoved();
     }
 
-    public void moveTowards(CrusaderModel model) {
-        double dx = model.getX() - this.x;
-        double dy = model.getY() - this.y;
-        double distance = Math.hypot(dx, dy);
-
-        if (distance > MELEE_RANGE) {
-            double speed = 0.1;
-            move((dx / distance) * speed, (dy / distance) * speed);
-
-            if (Math.abs(dx) > Math.abs(dy)) {
-                setOrientation(dx > 0 ? Orientation.EAST : Orientation.WEST);
-            } else {
-                setOrientation(dy > 0 ? Orientation.NORTH : Orientation.SOUTH);
-            }
-            notifyMoved();
-        } else {
-            notifyAttacked();
-        }
-    }
-
     public void restoreInitialAttributes() {
-        this.x = this.startX;
-        this.y = this.startY;
-        this.z = this.startZ;
+        this.position = this.startPosition;
         this.orientation = this.startOrientation;
         this.hitNumber = 0;
     }
@@ -137,17 +123,38 @@ public class SpiderModel implements Subject {
     }
 
     // --- Getters ---
-    public double getX() { return x; }
-    public double getY() { return y; }
-    public double getZ() { return z; }
-    public Orientation getOrientation() { return orientation; }
-    public boolean isDead() { return state.isDead(); }
-    public boolean isBoss() { return isBoss; }
+    public Position getPosition() {
+        return position;
+    }
+
+    public double getX() {
+        return position.getX();
+    }
+
+    public double getY() {
+        return position.getY();
+    }
+
+    public double getZ() {
+        return position.getZ();
+    }
+
+    public Orientation getOrientation() {
+        return orientation;
+    }
+
+    public boolean isDead() {
+        return state.isDead();
+    }
+
+    public boolean isBoss() {
+        return isBoss;
+    }
 
     public double getScale() {
         return isBoss ? 2.0 : 1.0;
     }
-    
+
     public int getMaxHits() {
         if (isBoss) {
             return BOSS_MAX_HITS;
@@ -164,13 +171,15 @@ public class SpiderModel implements Subject {
 
     public void notifyCreated() {
         for (Observer observer : observers) {
-            observer.onSpiderCreated(this.id, this.x, this.y, this.z, this.orientation, this.getScale());
+            observer.onSpiderCreated(this.id, position.getX(), position.getY(), position.getZ(), this.orientation,
+                    this.getScale());
         }
     }
 
     public void notifyMoved() {
         for (Observer observer : observers) {
-            observer.onSpiderMoved(this.id, this.x, this.y, this.z, this.orientation, this.getScale());
+            observer.onSpiderMoved(this.id, position.getX(), position.getY(), position.getZ(), this.orientation,
+                    this.getScale());
         }
     }
 
@@ -188,7 +197,7 @@ public class SpiderModel implements Subject {
 
     public void notifyReset() {
         for (Observer observer : observers) {
-            observer.onSpiderReset(this.id, this.x, this.y, this.z, this.orientation);
+            observer.onSpiderReset(this.id, position.getX(), position.getY(), position.getZ(), this.orientation);
         }
     }
 }

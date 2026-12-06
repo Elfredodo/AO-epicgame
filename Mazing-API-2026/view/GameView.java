@@ -13,8 +13,7 @@ import model.CrusaderModel;
 import model.Observer;
 import model.SpiderModel;
 import model.ChestModel;
-import model.World ; 
-import model.Wall; 
+import model.Wall;
 
 import java.util.HashMap;
 import java.util.List;
@@ -79,7 +78,7 @@ public class GameView implements Observer {
 
         for (Wall wall : walls) {
             OccludingEntity entity = new OccludingEntity(
-                wall.blocksMovement() ? IsometricSprites.STONE_WALL : IsometricSprites.STONE_WALL_DOOR_OPEN,
+                wall.type() == Wall.Type.DOOR ? IsometricSprites.STONE_WALL_DOOR_OPEN : IsometricSprites.STONE_WALL,
                 wall.side() == Wall.Side.NORTH ? Orientation.NORTH : Orientation.WEST,
                 wall.x(),
                 wall.y(),

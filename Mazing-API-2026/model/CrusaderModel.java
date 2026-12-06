@@ -8,13 +8,9 @@ import state.CrusaderState;
 
 public class CrusaderModel implements Subject {
 
-    private double x;
-    private double y;
-    private double z;
+    private Position position;
     private Orientation orientation;
-    private final double startX;
-    private final double startY;
-    private final double startZ;
+    private final Position startPosition;
     private final World world;
 
     private final int maxHealth;
@@ -22,24 +18,15 @@ public class CrusaderModel implements Subject {
     private CrusaderState state;
     private final List<Observer> observers;
 
-    private static final double MIN_X = -0.5;
-    private static final double MAX_X = 11;
-    private static final double MIN_Y = -0.5;
-    private static final double MAX_Y = 11;
-
     public CrusaderModel(double startX, double startY, double startZ, World world) {
-        this.x = startX;
-        this.y = startY;
-        this.z = startZ;
+        this.position = new Position(startX, startY, startZ);
         this.orientation = Orientation.SOUTH;
-        this.startX = startX;
-        this.startY = startY;
-        this.startZ = startZ;
+        this.startPosition = this.position;
         this.maxHealth = 100;
         this.health = this.maxHealth;
         this.observers = new ArrayList<>();
         this.state = new CrusaderIdleState(this);
-        this.world = world; 
+        this.world = world;
     }
 
     // --- Acciones delegadas al estado actual ---
@@ -77,16 +64,12 @@ public class CrusaderModel implements Subject {
     }
 
     public boolean tryUpdatePosition(double dx, double dy) {
-        double nextX = Math.round((x + dx) * 10) / 10.0;
-        double nextY = Math.round((y + dy) * 10) / 10.0;
-
-       
-        if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y && world.isWalkable(nextX, nextY)) {
-            this.x = nextX;
-            this.y = nextY;
-            return true;
+        Position nextPos = this.position.translatedRounded(dx, dy);
+        if (!world.isWalkable(nextPos)) {
+            return false;
         }
-        return false;
+        this.position = nextPos;
+        return true;
     }
 
     public void reduceHealth(int amount) {
@@ -94,23 +77,51 @@ public class CrusaderModel implements Subject {
     }
 
     public void restoreInitialAttributes() {
-        this.x = this.startX;
-        this.y = this.startY;
-        this.z = this.startZ;
+        this.position = this.startPosition;
         this.orientation = Orientation.SOUTH;
         this.health = this.maxHealth;
     }
 
     // --- Getters ---
-    public double getX() { return x; }
-    public double getY() { return y; }
-    public double getZ() { return z; }
-    public Orientation getOrientation() { return orientation; }
-    public int getHealth() { return health; }
-    public int getMaxHealth() { return maxHealth; }
-    public boolean isMoving() { return state.isMoving(); }
-    public boolean isAttacking() { return state.isAttacking(); }
-    public boolean isDead() { return state.isDead(); }
+    public Position getPosition() {
+        return position;
+    }
+
+    public double getX() {
+        return position.getX();
+    }
+
+    public double getY() {
+        return position.getY();
+    }
+
+    public double getZ() {
+        return position.getZ();
+    }
+
+    public Orientation getOrientation() {
+        return orientation;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public boolean isMoving() {
+        return state.isMoving();
+    }
+
+    public boolean isAttacking() {
+        return state.isAttacking();
+    }
+
+    public boolean isDead() {
+        return state.isDead();
+    }
 
     // --- Observer ---
     @Override
@@ -120,14 +131,14 @@ public class CrusaderModel implements Subject {
 
     public void notifyCreated() {
         for (Observer observer : observers) {
-            observer.onCrusaderCreated(this.x, this.y, this.z, this.orientation);
+            observer.onCrusaderCreated(position.getX(), position.getY(), position.getZ(), this.orientation);
             observer.onCrusaderHealthChanged(this.health, this.maxHealth);
         }
     }
 
     public void notifyMoved() {
         for (Observer observer : observers) {
-            observer.onCrusaderMoved(this.x, this.y, this.z, this.orientation);
+            observer.onCrusaderMoved(position.getX(), position.getY(), position.getZ(), this.orientation);
         }
     }
 
@@ -157,7 +168,7 @@ public class CrusaderModel implements Subject {
 
     public void notifyReset() {
         for (Observer observer : observers) {
-            observer.onCrusaderReset(this.x, this.y, this.z, this.orientation);
+            observer.onCrusaderReset(position.getX(), position.getY(), position.getZ(), this.orientation);
             observer.onCrusaderHealthChanged(this.health, this.maxHealth);
         }
     }
