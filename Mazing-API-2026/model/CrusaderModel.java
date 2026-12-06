@@ -15,6 +15,7 @@ public class CrusaderModel implements Subject {
     private final double startX;
     private final double startY;
     private final double startZ;
+    private final World world;
 
     private final int maxHealth;
     private int health;
@@ -26,7 +27,7 @@ public class CrusaderModel implements Subject {
     private static final double MIN_Y = -0.5;
     private static final double MAX_Y = 11;
 
-    public CrusaderModel(double startX, double startY, double startZ) {
+    public CrusaderModel(double startX, double startY, double startZ, World world) {
         this.x = startX;
         this.y = startY;
         this.z = startZ;
@@ -38,6 +39,7 @@ public class CrusaderModel implements Subject {
         this.health = this.maxHealth;
         this.observers = new ArrayList<>();
         this.state = new CrusaderIdleState(this);
+        this.world = world; 
     }
 
     // --- Acciones delegadas al estado actual ---
@@ -77,7 +79,11 @@ public class CrusaderModel implements Subject {
     public boolean tryUpdatePosition(double dx, double dy) {
         double nextX = this.x + dx;
         double nextY = this.y + dy;
-        if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y) {
+
+        this.x = Math.round(nextX * 10) / 10.0;
+        this.y = Math.round(nextY * 10) / 10.0;
+       
+        if (nextX >= MIN_X && nextX <= MAX_X && nextY >= MIN_Y && nextY <= MAX_Y && world.isWalkable(nextX, nextY)) {
             this.x = nextX;
             this.y = nextY;
             return true;

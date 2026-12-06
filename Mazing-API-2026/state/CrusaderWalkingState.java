@@ -2,8 +2,10 @@ package state;
 
 import fr.ubordeaux.ao.mazing.view.Orientation;
 import model.CrusaderModel;
+import model.World; 
 
 public class CrusaderWalkingState extends AbstractCrusaderState {
+
 
     public CrusaderWalkingState(CrusaderModel crusader) {
         super(crusader);

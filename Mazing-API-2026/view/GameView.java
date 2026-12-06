@@ -74,8 +74,6 @@ public class GameView implements Observer {
 
         // Murs
 
-        Random r = new Random(); 
-
         for (int x = 0; x < 12; x++) {
             for (int y = 0; y < 12; y++) {
 
@@ -109,7 +107,7 @@ public class GameView implements Observer {
         for (ChestModel chest : chests) {
         OccludingEntity entity = new OccludingEntity(
             chest.isOpen() ? IsometricSprites.CHEST_OPEN : IsometricSprites.CHEST_CLOSED,
-            chest.isOpen() ? Orientation.NORTH : Orientation.EAST,
+            chest.getOrientation(),
             (int) chest.getX(),
             (int) chest.getY(),
             (int) chest.getZ()
@@ -119,14 +117,6 @@ public class GameView implements Observer {
         scene.addRenderable(entity);
 }
 
-
-        OccludingEntity open_treasure1 = new OccludingEntity(IsometricSprites.CHEST_OPEN, Orientation.NORTH, 2, 0, 0);
-        open_treasure1.setScale(1.5);    
-        scene.addRenderable(open_treasure1); 
-
-        OccludingEntity open_treasure2 = new OccludingEntity(IsometricSprites.CHEST_OPEN, Orientation.NORTH, 3, 0, 0);
-        open_treasure2.setScale(1.5);    
-        scene.addRenderable(open_treasure2); 
 
         OccludingEntity table_broken_1 = new OccludingEntity(IsometricSprites.TABLE_CHAIRS_BROKEN, Orientation.WEST, 5, 1, 0);
         table_broken_1.setScale(1.5);    
