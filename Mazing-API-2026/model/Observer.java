@@ -40,7 +40,7 @@ public interface Observer {
 
     }
 
-    //Decoration events 
+    //Chest events 
 
-    default void onDecorationCreated(double x, double y, double z, Orientation orientation){}
+    default void onChestStateChanged(ChestModel chest) {}
 }

@@ -11,6 +11,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseEvent;
 
+import model.ChestModel;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,10 +23,15 @@ public class GameController {
     private final CrusaderModel model;
     private final CommandManager commandManager;
     private static final double STEP = 0.2; // Speed of the crusader's movement per command
+
+    // Intercation with the chest 
+    private final List<ChestModel> chests;
+    private static final double CHEST_INTERACTION_RANGE = 1.0;
     
 
-    public GameController(CrusaderModel model, GameView view) {
+    public GameController(CrusaderModel model,  List<ChestModel> chests, GameView view) {
         this.model = model;
+        this.chests = chests;
         this.commandManager = new CommandManager();
 
         // the controller observes the model and updates the view accordingly
@@ -51,6 +58,10 @@ public class GameController {
                         model.move(STEP, 0, Orientation.EAST));
                     case KeyEvent.VK_LEFT -> commandManager.addCommand(() -> 
                         model.move(-STEP, 0, Orientation.WEST));
+
+                    case KeyEvent.VK_ENTER ->
+                        commandManager.addCommand(GameController.this::interactWithNearbyChest);
+                    
                 }
             }
 
@@ -78,5 +89,22 @@ public class GameController {
                 }
             }
         });
+    
+
+       
+        }
+
+        private void interactWithNearbyChest() {
+        for (ChestModel chest : chests) {
+            double distance = Math.hypot(
+                model.getX() - chest.getX(),
+                model.getY() - chest.getY()
+            );
+
+            if (distance <= CHEST_INTERACTION_RANGE) {
+                chest.interact();
+                return;
+            }
+        }
     }
 }

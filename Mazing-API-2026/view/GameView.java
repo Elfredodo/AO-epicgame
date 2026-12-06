@@ -12,6 +12,7 @@ import fr.ubordeaux.ao.mazing.view.sprite.IsometricSprites;
 import model.CrusaderModel;
 import model.Observer;
 import model.SpiderModel;
+import model.ChestModel;
 
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +40,7 @@ import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 
 public class GameView implements Observer {
+
     private final Scene scene;
     private AnimatedEntity crusaderEntity;
     //private final FootstepSound footstepSound;
@@ -49,13 +51,16 @@ public class GameView implements Observer {
 
     private Map<Integer, AnimatedEntity> spiderEntities = new HashMap<>(); //spider models and their corresponding animated entities
 
+    private Map<ChestModel, OccludingEntity> chestEntities = new HashMap<>(); //spider models and their corresponding animated entities
+
+
     private final JProgressBar healthBar;
     private boolean crusaderDead = false;
 
     private final JPanel gameOverPanel;
     private Runnable onRestartRequested;
 
-    public GameView() {
+    public GameView(List<ChestModel> chests) {
         // Create the scene (window width, window height, grid width, grid height)
         this.scene = new Scene(1024*2, 768*2, 12, 12);
         //this.footstepSound = new FootstepSound();
@@ -99,12 +104,37 @@ public class GameView implements Observer {
         scene.addRenderable(new OccludingEntity(IsometricSprites.STONE_WALL, Orientation.WEST, 7, 2, 0));
 
 
-        // Ajout de trésors dans salle au trésors 
+        // salle au trésor 1 
 
-        
+        for (ChestModel chest : chests) {
+        OccludingEntity entity = new OccludingEntity(
+            chest.isOpen() ? IsometricSprites.CHEST_OPEN : IsometricSprites.CHEST_CLOSED,
+            chest.isOpen() ? Orientation.NORTH : Orientation.EAST,
+            (int) chest.getX(),
+            (int) chest.getY(),
+            (int) chest.getZ()
+        );
+        entity.setScale(1.5);
+        chestEntities.put(chest, entity);
+        scene.addRenderable(entity);
+}
+
+
+        OccludingEntity open_treasure1 = new OccludingEntity(IsometricSprites.CHEST_OPEN, Orientation.NORTH, 2, 0, 0);
+        open_treasure1.setScale(1.5);    
+        scene.addRenderable(open_treasure1); 
+
+        OccludingEntity open_treasure2 = new OccludingEntity(IsometricSprites.CHEST_OPEN, Orientation.NORTH, 3, 0, 0);
+        open_treasure2.setScale(1.5);    
+        scene.addRenderable(open_treasure2); 
+
+        OccludingEntity table_broken_1 = new OccludingEntity(IsometricSprites.TABLE_CHAIRS_BROKEN, Orientation.WEST, 5, 1, 0);
+        table_broken_1.setScale(1.5);    
+        scene.addRenderable(table_broken_1); 
+
 
     
-
+   
 
         /* 
         // Instantiate the crusader entity with the initial position and orientation from the model
@@ -521,5 +551,17 @@ public class GameView implements Observer {
             }
         });
     }
+
+    @Override
+    public void onChestStateChanged(ChestModel chest) {
+        OccludingEntity entity = chestEntities.get(chest);
+        if (entity == null) {
+            throw new IllegalArgumentException("Chest absent de GameView");
+        }
+
+        boolean open = chest.isOpen();
+        entity.setSprite(open ? IsometricSprites.CHEST_OPEN : IsometricSprites.CHEST_CLOSED);
+        scene.repaint();
+}
 
 }

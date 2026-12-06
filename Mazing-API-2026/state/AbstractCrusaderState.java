@@ -50,4 +50,5 @@ public abstract class AbstractCrusaderState implements CrusaderState {
 
     @Override
     public boolean isDead() { return false; }
+
 }

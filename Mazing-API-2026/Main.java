@@ -2,6 +2,7 @@ import controller.GameController;
 import controller.SpiderController;
 import model.CrusaderModel;
 import model.SpiderModel;
+import model.ChestModel; 
 import view.GameView;
 import fr.ubordeaux.ao.mazing.view.Orientation;
 import java.util.List;
@@ -12,6 +13,22 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             // initial position and orientation of the crusader
+
+
+
+            List<ChestModel> chests = List.of(
+                new ChestModel(1.0, 1.0, 0.0)
+            );
+
+            GameView view = new GameView(chests);
+
+
+            for (ChestModel chest : chests) {
+                chest.addObserver(view);
+            }
+
+            
+
             CrusaderModel model = new CrusaderModel(10.0, 1.0, 0.0);
             
             //pair of spiders with their initial positions and orientations
@@ -22,7 +39,7 @@ public class Main {
 
             //if list empy add new big araignee
             
-            GameView view = new GameView();
+            
 
             //add the view as an observer to each spider model
             for (SpiderModel spider : spiders) {
@@ -30,7 +47,7 @@ public class Main {
                 spider.notifyCreated();
             }
 
-            new GameController(model, view);
+            new GameController(model, chests, view);
             new SpiderController(spiders, model);
         });
     }
