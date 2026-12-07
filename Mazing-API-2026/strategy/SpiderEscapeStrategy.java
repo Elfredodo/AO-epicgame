@@ -3,7 +3,6 @@ package strategy;
 
 import model.SpiderModel;
 import model.CrusaderModel;
-import controller.SpiderController;
 import fr.ubordeaux.ao.mazing.view.Orientation;
 
 

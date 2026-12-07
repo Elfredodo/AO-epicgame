@@ -3,7 +3,6 @@ package strategy;
 
 
 import model.SpiderModel;
-import controller.SpiderController;
 import model.CrusaderModel;
 
 public class SpiderAttackStrategy implements SpiderStrategy {
@@ -15,6 +14,6 @@ public class SpiderAttackStrategy implements SpiderStrategy {
 
     @Override
     public int getDamage(){
-        return SpiderController.SPIDER_DAMAGE;
+        return SpiderModel.ATTACK_DAMAGE;
     }
 }
