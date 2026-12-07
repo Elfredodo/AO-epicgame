@@ -37,6 +37,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 
@@ -536,5 +537,17 @@ public class GameView implements Observer {
         entity.setSprite(open ? IsometricSprites.CHEST_OPEN : IsometricSprites.CHEST_CLOSED);
         scene.repaint();
 }
+
+    @Override
+    public void onVictory() {
+        SwingUtilities.invokeLater(() ->
+            JOptionPane.showMessageDialog(
+                scene.getPanel(),
+                "Tu as trouvé tous les trésors !",
+                "Pas mal, Pas mal!",
+                JOptionPane.INFORMATION_MESSAGE
+            )
+        );
+    }
 
 }

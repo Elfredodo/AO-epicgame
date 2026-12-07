@@ -43,4 +43,6 @@ public interface Observer {
     //Chest events 
 
     default void onChestStateChanged(ChestModel chest) {}
+
+    default void onVictory() {}
 }

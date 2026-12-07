@@ -29,9 +29,11 @@ public class Game {
             world.addWall(new Wall(i, 11, Wall.Side.NORTH, Wall.Type.STONE, true));
         }
 
-       
-    
-
+        // Coffres à ouvrir pour gagner
+        chests.add(new ChestModel(3.0, 5.0, 0.0, Orientation.EAST, new ChestClosedState()));
+        chests.add(new ChestModel(6.0, 9.0, 0.0, Orientation.SOUTH, new ChestClosedState()));
+        chests.add(new ChestModel(9.0, 5.0, 0.0, Orientation.WEST, new ChestClosedState()));
+        chests.forEach(world::addChest);
 
         crusader = new CrusaderModel(10.0, 1.0, 0.0, world);
 
@@ -59,6 +61,7 @@ public class Game {
 
         view = new GameView(chests, world.getWalls());
         chests.forEach(c -> c.addObserver(view));
+        world.addObserver(view);
         spiders.forEach(s -> {
             s.addObserver(view);
             s.notifyCreated();
