@@ -59,12 +59,18 @@ public class GameView implements Observer {
     private Runnable onRestartRequested;
 
     public GameView(List<ChestModel> chests, List<Wall> walls) {
-        // Create the scene (window width, window height, grid width, grid height)
-        this.scene = new Scene(1024, 768,12,12);
+        this(chests, walls, 20, 20);
+    }
 
-        // Create a basic stone floor of 10x10 to see where the crusader walks
-        for (int x = 2; x < 10; x++) {
-            for (int y = 2; y < 10; y++) {
+    public GameView(List<ChestModel> chests, List<Wall> walls, int worldWidth, int worldHeight) {
+        // Create the scene (window width, window height, grid width, grid height)
+        this.scene = new Scene(1280, 768, worldWidth, worldHeight);
+        this.scene.setZoom(4);
+        this.scene.setDebug(false);
+
+        // Sol en pierre sur toute la surface du monde
+        for (int x = 0; x < worldWidth; x++) {
+            for (int y = 0; y < worldHeight; y++) {
                 scene.addRenderable(new FloorTile(IsometricSprites.STONE_TILE, Orientation.NORTH, x, y, 0));
             }
         }

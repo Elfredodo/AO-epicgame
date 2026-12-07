@@ -60,4 +60,12 @@ public class World implements Subject, Observer {
     public List<Wall> getWalls() {
         return List.copyOf(walls);
     }
+
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
+    }
 }
