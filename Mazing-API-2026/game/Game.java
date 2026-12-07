@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import model.ChestModel;
 import model.CrusaderModel;
+import model.Obstacle;
 import model.SpiderModel;
 import model.Wall;
 import model.World;
@@ -17,7 +18,7 @@ import view.GameView;
 
 public class Game {
 
-    private final World world = new World(20, 20);
+    private final World world = new World(14, 14);
     private final List<ChestModel> chests = new ArrayList<>();
     private final List<SpiderModel> spiders = new ArrayList<>();
     private final CrusaderModel crusader;
@@ -31,60 +32,77 @@ public class Game {
         addVerticalWall(0, 0, height - 1, Set.of());
         addHorizontalWall(height - 1, 0, width - 1);
 
-        // Séparations horizontales (y=6 et y=12) : portes en x=4, 10, 16
-        addHorizontalWall(6, 1, width - 1, 4, 10, 16);
-        addHorizontalWall(12, 1, width - 1, 4, 10, 16);
+        // --- Organisation irrégulière (arêtes NORTH en y+0.5, WEST en x-0.5) ---
+        // Aile Est : entrée par (11, 5), passage vers le vestibule central par (8, 8)
+        addHorizontalWall(5, 7, width - 1, 11);
+        addVerticalWall(8, 6, height - 1, Set.of(), 8);
 
-        // Séparations verticales (x=7 et x=13) : portes en y=3, 9 (en sautant les intersections y=6, 12)
-        Set<Integer> intersections = Set.of(6, 12);
-        addVerticalWall(7, 0, height - 2, intersections, 3, 9);
-        addVerticalWall(13, 0, height - 2, intersections, 3, 9);
+        // Recoin caché au Nord-Est (entrée contournée par x=13, y=9)
+        addHorizontalWall(9, 11, 12);
+        addVerticalWall(11, 10, height - 1, Set.of());
 
-        // Alcôve du trésor cachée derrière le boss (y=16, ouverture centrale en x=4)
-        addHorizontalWall(16, 1, 6, 4);
+        // Alcôve Sud et entrée vers le repaire Ouest par (7, 5)
+        addVerticalWall(4, 0, 3, Set.of());
+        addHorizontalWall(3, 4, 7);
+        addVerticalWall(7, 4, 5, Set.of(), 5);
 
-        // Coffres à ouvrir pour gagner (4 coffres répartis dans les salles d'objectif)
-        chests.add(new ChestModel(1.0, 3.0, 0.0, Orientation.EAST, new ChestClosedState()));   // Nid des araignées (Sud-Ouest)
-        chests.add(new ChestModel(18.0, 18.0, 0.0, Orientation.SOUTH, new ChestClosedState())); // Salle du Trésor (Nord-Est)
-        chests.add(new ChestModel(10.0, 18.0, 0.0, Orientation.SOUTH, new ChestClosedState())); // Salle des Reliques (Nord-Centre)
-        chests.add(new ChestModel(4.0, 18.0, 0.0, Orientation.SOUTH, new ChestClosedState()));  // Sanctuaire caché derrière le boss (Nord-Ouest)
+        // Séparation décalée vers la salle du Boss : porte en (2, 7), mur en escalier jusqu'à (7, 10)
+        addHorizontalWall(7, 0, 7, 2);
+        addVerticalWall(5, 8, 11, Set.of());
+        addHorizontalWall(10, 5, 7);
+
+        // Mur d'alcôve derrière le Boss (y=11, x=2..4) : passage étroit par la gauche
+        addHorizontalWall(11, 2, 4);
+
+        // --- Obstacles (piliers, caisses, tonneaux) ---
+        world.addObstacle(new Obstacle(13, 1, Obstacle.Type.CRATE));
+        world.addObstacle(new Obstacle(13, 3, Obstacle.Type.BARREL));
+        world.addObstacle(new Obstacle(9, 2, Obstacle.Type.PILLAR));
+
+        // Obstacles devant les coffres pour les dissimuler
+        world.addObstacle(new Obstacle(5, 1, Obstacle.Type.CRATE));
+        world.addObstacle(new Obstacle(6, 1, Obstacle.Type.BARREL));
+        world.addObstacle(new Obstacle(10, 7, Obstacle.Type.PILLAR));
+        world.addObstacle(new Obstacle(9, 10, Obstacle.Type.CRATE));
+        world.addObstacle(new Obstacle(12, 6, Obstacle.Type.BARREL));
+        world.addObstacle(new Obstacle(12, 11, Obstacle.Type.BARREL));
+        world.addObstacle(new Obstacle(1, 1, Obstacle.Type.BARREL));
+        world.addObstacle(new Obstacle(2, 2, Obstacle.Type.PILLAR));
+        world.addObstacle(new Obstacle(5, 4, Obstacle.Type.CRATE));
+        world.addObstacle(new Obstacle(7, 7, Obstacle.Type.BARREL));
+        world.addObstacle(new Obstacle(4, 9, Obstacle.Type.PILLAR));
+        world.addObstacle(new Obstacle(7, 11, Obstacle.Type.CRATE));
+
+        // --- 4 coffres dissimulés ---
+        chests.add(new ChestModel(5.0, 2.0, 0.0, Orientation.SOUTH, new ChestClosedState())); // Alcôve Sud derrière
+                                                                                              // caisses/tonneaux
+        chests.add(new ChestModel(12.0, 12.0, 0.0, Orientation.SOUTH, new ChestClosedState())); // Réserve Nord-Est
+                                                                                                // derrière
+                                                                                                // muret/tonneau
+        chests.add(new ChestModel(1.0, 2.0, 0.0, Orientation.EAST, new ChestClosedState())); // Coin Sud-Ouest derrière
+                                                                                             // tonneau/pilier
+        chests.add(new ChestModel(6.0, 11.0, 0.0, Orientation.SOUTH, new ChestClosedState())); // Couloir caché derrière
+                                                                                               // le Boss et le mur y=10
         chests.forEach(world::addChest);
 
-        // 1. Hall d'entrée (Sud-Est : x=14..19, y=0..5)
-        crusader = new CrusaderModel(16.0, 2.0, 0.0, world);
+        // Départ du chevalier (entrée Sud-Est)
+        crusader = new CrusaderModel(11.0, 1.0, 0.0, world);
 
-        // 2. Avant-poste Sud (Sud-Centre : x=8..12, y=0..5)
-        spiders.add(new SpiderModel(10.0, 2.0, 0.0, Orientation.EAST, false, world));
+        // Araignées éparpillées
+        spiders.add(new SpiderModel(9.0, 4.0, 0.0, Orientation.SOUTH_EAST, false, world));
+        spiders.add(new SpiderModel(9.0, 8.0, 0.0, Orientation.EAST, false, world));
+        spiders.add(new SpiderModel(12.0, 8.0, 0.0, Orientation.SOUTH_WEST, false, world));
+        spiders.add(new SpiderModel(9.0, 12.0, 0.0, Orientation.SOUTH, false, world));
+        spiders.add(new SpiderModel(2.0, 5.0, 0.0, Orientation.SOUTH_EAST, false, world));
+        spiders.add(new SpiderModel(5.0, 6.0, 0.0, Orientation.SOUTH_WEST, false, world));
+        spiders.add(new SpiderModel(2.0, 0.0, 0.0, Orientation.NORTH_EAST, false, world));
+        spiders.add(new SpiderModel(6.0, 8.0, 0.0, Orientation.WEST, false, world));
 
-        // 3. Nid des araignées éparpillées (Sud-Ouest : x=1..6, y=0..5)
-        spiders.add(new SpiderModel(2.0, 4.0, 0.0, Orientation.SOUTH_EAST, false, world));
-        spiders.add(new SpiderModel(5.0, 4.0, 0.0, Orientation.SOUTH_WEST, false, world));
-        spiders.add(new SpiderModel(2.0, 1.0, 0.0, Orientation.NORTH_EAST, false, world));
-        spiders.add(new SpiderModel(5.0, 1.0, 0.0, Orientation.NORTH_WEST, false, world));
+        // Boss dans la salle Nord-Ouest (protège l'accès au couloir arrière vers le 4e
+        // coffre)
+        spiders.add(new SpiderModel(3.0, 9.0, 0.0, Orientation.SOUTH, true, world));
 
-        // 4. Crypte Est (Centre-Est : x=14..19, y=7..11)
-        spiders.add(new SpiderModel(15.0, 10.0, 0.0, Orientation.SOUTH_EAST, false, world));
-        spiders.add(new SpiderModel(18.0, 8.0, 0.0, Orientation.WEST, false, world));
-
-        // 5. Carrefour Central (Centre : x=8..12, y=7..11)
-        spiders.add(new SpiderModel(10.0, 9.0, 0.0, Orientation.SOUTH, false, world));
-
-        // 6. Antichambre Ouest (Centre-Ouest : x=1..6, y=7..11)
-        spiders.add(new SpiderModel(2.0, 10.0, 0.0, Orientation.SOUTH_EAST, false, world));
-        spiders.add(new SpiderModel(5.0, 8.0, 0.0, Orientation.NORTH_WEST, false, world));
-
-        // 7. Salle du Trésor (Nord-Est : x=14..19, y=13..18)
-        spiders.add(new SpiderModel(15.0, 17.0, 0.0, Orientation.SOUTH_EAST, false, world));
-        spiders.add(new SpiderModel(18.0, 14.0, 0.0, Orientation.WEST, false, world));
-
-        // 8. Salle des Reliques (Nord-Centre : x=8..12, y=13..18)
-        spiders.add(new SpiderModel(9.0, 16.0, 0.0, Orientation.SOUTH_EAST, false, world));
-        spiders.add(new SpiderModel(11.0, 14.0, 0.0, Orientation.NORTH_WEST, false, world));
-
-        // 9. Salle du Boss (Nord-Ouest : x=1..6, y=13..15) + Sanctuaire caché derrière (y=17..18)
-        spiders.add(new SpiderModel(4.0, 14.0, 0.0, Orientation.SOUTH, true, world));
-
-        view = new GameView(chests, world.getWalls(), width, height);
+        view = new GameView(chests, world.getWalls(), world.getObstacles(), width, height);
         chests.forEach(c -> c.addObserver(view));
         world.addObserver(view);
         spiders.forEach(s -> {
@@ -124,10 +142,23 @@ public class Game {
         }
         return false;
     }
+
 }
 
+    //
 
+    //
 
+    //
 
+    //
 
+    //
 
+    
+    // 
+    
+
+    
+
+    

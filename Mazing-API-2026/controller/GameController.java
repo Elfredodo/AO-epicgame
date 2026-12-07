@@ -25,7 +25,7 @@ public class GameController {
 
     // Intercation with the chest 
     private final List<ChestModel> chests;
-    private static final double CHEST_INTERACTION_RANGE = 1.0;
+    private static final double CHEST_INTERACTION_RANGE = 1.5;
     
 
     public GameController(CrusaderModel model,  List<ChestModel> chests, GameView view) {
@@ -58,7 +58,7 @@ public class GameController {
                     case KeyEvent.VK_LEFT -> commandManager.addCommand(() -> 
                         model.move(-STEP, 0, Orientation.WEST));
 
-                    case KeyEvent.VK_ENTER ->
+                    case KeyEvent.VK_ENTER, KeyEvent.VK_E ->
                         commandManager.addCommand(GameController.this::interactWithNearbyChest);
                     
                 }
@@ -76,6 +76,7 @@ public class GameController {
         panel.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+                panel.requestFocusInWindow();
                 if (e.getButton() == MouseEvent.BUTTON1) {
                     commandManager.addCommand(() -> model.attack(true));
                 }

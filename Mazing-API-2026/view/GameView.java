@@ -10,6 +10,7 @@ import fr.ubordeaux.ao.mazing.view.sprite.AnimatedSprites;
 import fr.ubordeaux.ao.mazing.view.sprite.IsometricSprites;
 import model.Observer;
 import model.ChestModel;
+import model.Obstacle;
 import model.Wall;
 
 import java.util.HashMap;
@@ -59,13 +60,17 @@ public class GameView implements Observer {
     private Runnable onRestartRequested;
 
     public GameView(List<ChestModel> chests, List<Wall> walls) {
-        this(chests, walls, 20, 20);
+        this(chests, walls, List.of(), 14, 14);
     }
 
     public GameView(List<ChestModel> chests, List<Wall> walls, int worldWidth, int worldHeight) {
+        this(chests, walls, List.of(), worldWidth, worldHeight);
+    }
+
+    public GameView(List<ChestModel> chests, List<Wall> walls, List<Obstacle> obstacles, int worldWidth, int worldHeight) {
         // Create the scene (window width, window height, grid width, grid height)
         this.scene = new Scene(1280, 768, worldWidth, worldHeight);
-        this.scene.setZoom(4);
+        this.scene.setZoom(3);
         this.scene.setDebug(false);
 
         // Sol en pierre sur toute la surface du monde
@@ -76,7 +81,6 @@ public class GameView implements Observer {
         }
 
         // Murs
-
         for (Wall wall : walls) {
             OccludingEntity entity = new OccludingEntity(
                 wall.type() == Wall.Type.DOOR ? IsometricSprites.STONE_WALL_DOOR_OPEN : IsometricSprites.STONE_WALL,
@@ -87,23 +91,35 @@ public class GameView implements Observer {
             );
             scene.addRenderable(entity);
         }
-         
 
+        // Obstacles (piliers, caisses, tonneaux)
+        for (Obstacle obstacle : obstacles) {
+            var sprite = switch (obstacle.type()) {
+                case PILLAR -> IsometricSprites.STONE_COLUMN;
+                case CRATE -> IsometricSprites.WOODEN_CRATES;
+                case BARREL -> IsometricSprites.BARRELS_STACKED;
+            };
+            scene.addRenderable(new OccludingEntity(
+                sprite,
+                Orientation.NORTH,
+                obstacle.x(),
+                obstacle.y(),
+                0
+            ));
+        }
 
-
-        // salle au trésor 1 
-
+        // Coffres
         for (ChestModel chest : chests) {
-        OccludingEntity entity = new OccludingEntity(
-            chest.isOpen() ? IsometricSprites.CHEST_OPEN : IsometricSprites.CHEST_CLOSED,
-            chest.getOrientation(),
-            (int) chest.getX(),
-            (int) chest.getY(),
-            (int) chest.getZ()
-        );
-        entity.setScale(1.5);
-        chestEntities.put(chest, entity);
-        scene.addRenderable(entity);
+            OccludingEntity entity = new OccludingEntity(
+                chest.isOpen() ? IsometricSprites.CHEST_OPEN : IsometricSprites.CHEST_CLOSED,
+                chest.getOrientation(),
+                (int) chest.getX(),
+                (int) chest.getY(),
+                (int) chest.getZ()
+            );
+            entity.setScale(1.1);
+            chestEntities.put(chest, entity);
+            scene.addRenderable(entity);
         }
 
         //Health Bar
